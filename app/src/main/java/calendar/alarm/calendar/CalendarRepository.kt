@@ -100,7 +100,6 @@ class CalendarRepository(private val context: Context) {
                         id = it.getLong(idIdx),
                         nickname = it.getString(nameIdx) ?: "Unknown",
                         color = Color.Gray,
-                        sync = true,
                         accountName = it.getString(accountNameIdx) ?: "Unknown",
                         accountType = it.getString(accountTypeIdx) ?: "Unknown"
                     )

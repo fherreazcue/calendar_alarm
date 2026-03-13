@@ -66,8 +66,10 @@ class MainActivity : ComponentActivity() {
                 var selectedTab by remember { mutableStateOf(0) }
 
                 val repo = CalendarRepository(this)
-                var events by remember { mutableStateOf(listOf<CalendarEvent>()) }
-                var calendars by remember { mutableStateOf(listOf<CalendarSettings>()) }
+                var calendars by remember { mutableStateOf(repo.getCalendars()) }
+                var events by remember { mutableStateOf(repo.getEvents()) }
+
+                val calendarSettingsMap = calendars.associate { it.id to it.sync }
 
                 // Load calendars & events after permission
                 if (ContextCompat.checkSelfPermission(this, Manifest.permission.READ_CALENDAR)
@@ -92,7 +94,9 @@ class MainActivity : ComponentActivity() {
                         }
 
                         when (selectedTab) {
-                            0 -> EventListScreen(events = events)  // Events tab
+                            0 -> EventListScreen(
+                                events = events.filter { calendarSettingsMap[it.calendarId] == true }
+                            )
                             1 -> CalendarSettingsScreen(
                                 calendars = calendars,
                                 onSettingsChange = { updatedCalendar ->

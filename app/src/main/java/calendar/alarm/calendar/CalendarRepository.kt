@@ -16,11 +16,16 @@ class CalendarRepository(private val context: Context) {
             CalendarContract.Events.DTEND
         )
 
+        val now = System.currentTimeMillis()
+
+        val selection = "${CalendarContract.Events.DTSTART} >= ?"
+        val selectionArgs = arrayOf(now.toString())
+
         val cursor = context.contentResolver.query(
             CalendarContract.Events.CONTENT_URI,
             projection,
-            null,
-            null,
+            selection,
+            selectionArgs,
             CalendarContract.Events.DTSTART + " ASC"
         )
 

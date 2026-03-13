@@ -8,8 +8,7 @@ import androidx.compose.runtime.setValue
 data class CalendarSettings(
     val id: Long,
     var nickname: String,
-    var color: Color,
-
+    var colorHex: String,
     val accountName: String,
     val accountType: String
 ){

@@ -13,10 +13,16 @@ import androidx.compose.runtime.remember
 import java.text.SimpleDateFormat
 import java.util.*
 import calendar.alarm.calendar.CalendarEvent
+import androidx.compose.foundation.background
+import androidx.compose.ui.graphics.Color
 
 
 @Composable
-fun EventItem(event: CalendarEvent, modifier: Modifier = Modifier) {
+fun EventItem(
+    event: CalendarEvent,
+    backgroundColor: Color,
+    modifier: Modifier = Modifier
+) {
     val formatter = SimpleDateFormat("EEE HH:mm", Locale.getDefault())
     val start = formatter.format(Date(event.startTime))
     val finish = formatter.format(Date(event.endTime))
@@ -25,6 +31,7 @@ fun EventItem(event: CalendarEvent, modifier: Modifier = Modifier) {
     Row(
         modifier = modifier
             .fillMaxWidth()
+            .background(backgroundColor)
             .padding(8.dp),
         horizontalArrangement = Arrangement.SpaceBetween
     ) {

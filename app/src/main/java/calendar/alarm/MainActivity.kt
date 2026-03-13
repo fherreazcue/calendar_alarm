@@ -96,7 +96,8 @@ class MainActivity : ComponentActivity() {
 
                         when (selectedTab) {
                             0 -> EventListScreen(
-                                events = events.filter { calendarSettingsMap[it.calendarId] == true }
+                                events = events.filter { calendarSettingsMap[it.calendarId] == true },
+                                calendars=calendars
                             )
                             1 -> CalendarSettingsScreen(
                                 calendars = calendars,

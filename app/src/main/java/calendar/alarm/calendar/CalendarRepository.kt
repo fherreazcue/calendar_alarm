@@ -99,7 +99,7 @@ class CalendarRepository(private val context: Context) {
                     CalendarSettings(
                         id = it.getLong(idIdx),
                         nickname = it.getString(nameIdx) ?: "Unknown",
-                        color = Color.Gray,
+                        colorHex = "#11aaccee",
                         accountName = it.getString(accountNameIdx) ?: "Unknown",
                         accountType = it.getString(accountTypeIdx) ?: "Unknown"
                     )

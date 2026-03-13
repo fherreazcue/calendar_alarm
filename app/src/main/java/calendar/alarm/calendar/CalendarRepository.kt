@@ -9,19 +9,35 @@ class CalendarRepository(private val context: Context) {
 
         val events = mutableListOf<CalendarEvent>()
 
+        // 1. Build a map of calendar IDs → names
+        val calendarCursor = context.contentResolver.query(
+            CalendarContract.Calendars.CONTENT_URI,
+            arrayOf(CalendarContract.Calendars._ID, CalendarContract.Calendars.CALENDAR_DISPLAY_NAME),
+            null, null, null
+        )
+        val calendarMap = mutableMapOf<Long, String>()
+        calendarCursor?.use {
+            val idIdx = it.getColumnIndex(CalendarContract.Calendars._ID)
+            val nameIdx = it.getColumnIndex(CalendarContract.Calendars.CALENDAR_DISPLAY_NAME)
+            while (it.moveToNext()) {
+                calendarMap[it.getLong(idIdx)] = it.getString(nameIdx) ?: "Unknown"
+            }
+        }
+
+        // 2. Query upcoming events
         val projection = arrayOf(
             CalendarContract.Events._ID,
             CalendarContract.Events.TITLE,
             CalendarContract.Events.DTSTART,
-            CalendarContract.Events.DTEND
+            CalendarContract.Events.DTEND,
+            CalendarContract.Events.CALENDAR_ID
         )
 
         val now = System.currentTimeMillis()
-
         val selection = "${CalendarContract.Events.DTSTART} >= ?"
         val selectionArgs = arrayOf(now.toString())
 
-        val cursor = context.contentResolver.query(
+        val eventCursor = context.contentResolver.query(
             CalendarContract.Events.CONTENT_URI,
             projection,
             selection,
@@ -29,24 +45,27 @@ class CalendarRepository(private val context: Context) {
             CalendarContract.Events.DTSTART + " ASC"
         )
 
-        cursor?.use {
-
-            val idIndex = it.getColumnIndex(CalendarContract.Events._ID)
-            val titleIndex = it.getColumnIndex(CalendarContract.Events.TITLE)
-            val startIndex = it.getColumnIndex(CalendarContract.Events.DTSTART)
-            val endIndex = it.getColumnIndex(CalendarContract.Events.DTEND)
+        eventCursor?.use {
+            val idIdx = it.getColumnIndex(CalendarContract.Events._ID)
+            val titleIdx = it.getColumnIndex(CalendarContract.Events.TITLE)
+            val startIdx = it.getColumnIndex(CalendarContract.Events.DTSTART)
+            val endIdx = it.getColumnIndex(CalendarContract.Events.DTEND)
+            val calIdIdx = it.getColumnIndex(CalendarContract.Events.CALENDAR_ID)
 
             while (it.moveToNext()) {
+                val calId = it.getLong(calIdIdx)
+                val calName = calendarMap[calId] ?: "Unknown"
 
                 events.add(
                     CalendarEvent(
-                        id = it.getLong(idIndex),
-                        title = it.getString(titleIndex) ?: "",
-                        startTime = it.getLong(startIndex),
-                        endTime = it.getLong(endIndex)
+                        id = it.getLong(idIdx),
+                        title = it.getString(titleIdx) ?: "",
+                        startTime = it.getLong(startIdx),
+                        endTime = it.getLong(endIdx),
+                        calendarId = calId,
+                        calendarName = calName
                     )
                 )
-
             }
         }
 

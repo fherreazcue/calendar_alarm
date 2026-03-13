@@ -6,22 +6,27 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import calendar.alarm.ui.theme.CalendarAlarmTheme
-
 import android.Manifest
 import android.content.pm.PackageManager
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Column
 import androidx.core.content.ContextCompat
+import androidx.compose.foundation.layout.statusBarsPadding
+
 import calendar.alarm.calendar.CalendarRepository
 import calendar.alarm.calendar.CalendarEvent
+import calendar.alarm.calendar.CalendarSettings
 import calendar.alarm.ui.EventListScreen
+import calendar.alarm.ui.CalendarSettingsScreen
 
 class MainActivity : ComponentActivity() {
+    private val tabs = listOf("Events", "Calendars")
+
     private val requestPermissionLauncher =
         registerForActivityResult(
             ActivityResultContracts.RequestPermission()
@@ -58,8 +63,46 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             CalendarAlarmTheme {
+                var selectedTab by remember { mutableStateOf(0) }
+
+                val repo = CalendarRepository(this)
+                var events by remember { mutableStateOf(listOf<CalendarEvent>()) }
+                var calendars by remember { mutableStateOf(listOf<CalendarSettings>()) }
+
+                // Load calendars & events after permission
+                if (ContextCompat.checkSelfPermission(this, Manifest.permission.READ_CALENDAR)
+                    == PackageManager.PERMISSION_GRANTED
+                ) {
+                    events = repo.getEvents()
+                    calendars = repo.getCalendars()
+                } else {
+                    requestPermissionLauncher.launch(Manifest.permission.READ_CALENDAR)
+                }
+
                 Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
-                    EventListScreen(events)
+                    Column(modifier = Modifier.fillMaxSize().statusBarsPadding()) {
+                        TabRow(selectedTabIndex = selectedTab) {
+                            tabs.forEachIndexed { index, title ->
+                                Tab(
+                                    selected = selectedTab == index,
+                                    onClick = { selectedTab = index },
+                                    text = { Text(title) }
+                                )
+                            }
+                        }
+
+                        when (selectedTab) {
+                            0 -> EventListScreen(events = events)  // Events tab
+                            1 -> CalendarSettingsScreen(
+                                calendars = calendars,
+                                onSettingsChange = { updatedCalendar ->
+                                    calendars = calendars.map {
+                                        if (it.id == updatedCalendar.id) updatedCalendar else it
+                                    }
+                                }
+                            )  // Calendars tab
+                        }
+                    }
                 }
             }
         }

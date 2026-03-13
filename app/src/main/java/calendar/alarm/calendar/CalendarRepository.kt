@@ -2,6 +2,8 @@ package calendar.alarm.calendar
 
 import android.content.Context
 import android.provider.CalendarContract
+import androidx.compose.ui.graphics.Color
+
 
 class CalendarRepository(private val context: Context) {
 
@@ -71,4 +73,33 @@ class CalendarRepository(private val context: Context) {
 
         return events
     }
+
+    fun getCalendars(): List<CalendarSettings> {
+        val calendars = mutableListOf<CalendarSettings>()
+
+        val cursor = context.contentResolver.query(
+            CalendarContract.Calendars.CONTENT_URI,
+            arrayOf(CalendarContract.Calendars._ID, CalendarContract.Calendars.CALENDAR_DISPLAY_NAME),
+            null, null, null
+        )
+
+        cursor?.use {
+            val idIdx = it.getColumnIndex(CalendarContract.Calendars._ID)
+            val nameIdx = it.getColumnIndex(CalendarContract.Calendars.CALENDAR_DISPLAY_NAME)
+
+            while (it.moveToNext()) {
+                calendars.add(
+                    CalendarSettings(
+                        id = it.getLong(idIdx),
+                        nickname = it.getString(nameIdx) ?: "Unknown",
+                        color = Color.Gray, // default color
+                        sync = true
+                    )
+                )
+            }
+        }
+
+        return calendars
+    }
+
 }

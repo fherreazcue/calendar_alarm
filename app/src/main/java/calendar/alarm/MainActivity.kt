@@ -17,6 +17,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Column
 import androidx.core.content.ContextCompat
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.runtime.saveable.rememberSaveable
 
 import calendar.alarm.calendar.CalendarRepository
 import calendar.alarm.calendar.CalendarEvent
@@ -63,7 +64,7 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             CalendarAlarmTheme {
-                var selectedTab by remember { mutableStateOf(0) }
+                var selectedTab by rememberSaveable { mutableStateOf(0) }
 
                 val repo = CalendarRepository(this)
                 var calendars by remember { mutableStateOf(repo.getCalendars()) }

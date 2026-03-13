@@ -79,21 +79,30 @@ class CalendarRepository(private val context: Context) {
 
         val cursor = context.contentResolver.query(
             CalendarContract.Calendars.CONTENT_URI,
-            arrayOf(CalendarContract.Calendars._ID, CalendarContract.Calendars.CALENDAR_DISPLAY_NAME),
+            arrayOf(
+                CalendarContract.Calendars._ID,
+                CalendarContract.Calendars.CALENDAR_DISPLAY_NAME,
+                CalendarContract.Calendars.ACCOUNT_NAME,
+                CalendarContract.Calendars.ACCOUNT_TYPE
+            ),
             null, null, null
         )
 
         cursor?.use {
             val idIdx = it.getColumnIndex(CalendarContract.Calendars._ID)
             val nameIdx = it.getColumnIndex(CalendarContract.Calendars.CALENDAR_DISPLAY_NAME)
+            val accountNameIdx = it.getColumnIndex(CalendarContract.Calendars.ACCOUNT_NAME)
+            val accountTypeIdx = it.getColumnIndex(CalendarContract.Calendars.ACCOUNT_TYPE)
 
             while (it.moveToNext()) {
                 calendars.add(
                     CalendarSettings(
                         id = it.getLong(idIdx),
                         nickname = it.getString(nameIdx) ?: "Unknown",
-                        color = Color.Gray, // default color
-                        sync = true
+                        color = Color.Gray,
+                        sync = true,
+                        accountName = it.getString(accountNameIdx) ?: "Unknown",
+                        accountType = it.getString(accountTypeIdx) ?: "Unknown"
                     )
                 )
             }
@@ -101,5 +110,6 @@ class CalendarRepository(private val context: Context) {
 
         return calendars
     }
+
 
 }

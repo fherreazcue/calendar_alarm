@@ -11,6 +11,9 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+
 import calendar.alarm.calendar.CalendarSettings
 
 @Composable
@@ -18,29 +21,58 @@ fun CalendarSettingsScreen(
     calendars: List<CalendarSettings>,
     onSettingsChange: (CalendarSettings) -> Unit
 ) {
-    LazyColumn {
-        items(calendars) { cal ->
-            var syncEnabled by remember { mutableStateOf(cal.sync) }
+    // Group calendars by account
+    val grouped = calendars.groupBy { it.accountName }
 
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(8.dp),
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Column {
-                    Text(text = cal.nickname, color = cal.color)
-                    // TODO: implement nickname editing
-                    // TODO: implement color picker
+    LazyColumn {
+        grouped.entries.forEach { (account, accountCalendars) ->
+            // Account header with master switch
+            item {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(8.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text(text = account)
+                    // master switch
+                    var masterSync by remember { mutableStateOf(accountCalendars.all { it.sync }) }
+                    Switch(
+                        checked = masterSync,
+                        onCheckedChange = { checked ->
+                            masterSync = checked
+                            accountCalendars.forEach { cal ->
+                                cal.sync = checked
+                                onSettingsChange(cal)
+                            }
+                        }
+                    )
                 }
-                Switch(
-                    checked = syncEnabled,
-                    onCheckedChange = {
-                        syncEnabled = it
-                        cal.sync = it
-                        onSettingsChange(cal)
+            }
+
+            // Individual calendars
+            items(accountCalendars) { cal ->
+                var syncEnabled by remember { mutableStateOf(cal.sync) }
+
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(start = 16.dp, top = 4.dp, bottom = 4.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Column {
+                        Text(text = cal.nickname, color = cal.color)
                     }
-                )
+
+                    Switch(
+                        checked = syncEnabled,
+                        onCheckedChange = { checked ->
+                            syncEnabled = checked
+                            cal.sync = checked
+                            onSettingsChange(cal)
+                        }
+                    )
+                }
             }
         }
     }

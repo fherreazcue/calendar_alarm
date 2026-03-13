@@ -6,5 +6,7 @@ data class CalendarSettings(
     val id: Long,
     var nickname: String,
     var color: Color,
-    var sync: Boolean = true
+    var sync: Boolean = true,
+    val accountName: String,
+    val accountType: String
 )

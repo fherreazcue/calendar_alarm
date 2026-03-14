@@ -74,8 +74,10 @@ class CalendarRepository(private val context: Context) {
         return events
     }
 
-    fun getCalendars(): List<CalendarSettings> {
+    fun getCalendars(existing: List<CalendarSettings>): List<CalendarSettings> {
         val calendars = mutableListOf<CalendarSettings>()
+
+        val existingMap = existing.associateBy { it.id }
 
         val cursor = context.contentResolver.query(
             CalendarContract.Calendars.CONTENT_URI,
@@ -88,26 +90,27 @@ class CalendarRepository(private val context: Context) {
             null, null, null
         )
 
-        cursor?.use {
-            val idIdx = it.getColumnIndex(CalendarContract.Calendars._ID)
-            val nameIdx = it.getColumnIndex(CalendarContract.Calendars.CALENDAR_DISPLAY_NAME)
-            val accountNameIdx = it.getColumnIndex(CalendarContract.Calendars.ACCOUNT_NAME)
-            val accountTypeIdx = it.getColumnIndex(CalendarContract.Calendars.ACCOUNT_TYPE)
+        cursor?.use { cursor ->
+            val idIdx = cursor.getColumnIndex(CalendarContract.Calendars._ID)
+            val nameIdx = cursor.getColumnIndex(CalendarContract.Calendars.CALENDAR_DISPLAY_NAME)
+            val accountNameIdx = cursor.getColumnIndex(CalendarContract.Calendars.ACCOUNT_NAME)
+            val accountTypeIdx = cursor.getColumnIndex(CalendarContract.Calendars.ACCOUNT_TYPE)
 
-            while (it.moveToNext()) {
+            while (cursor.moveToNext()) {
+                val existingSetting = existingMap[cursor.getLong(idIdx)]
                 calendars.add(
                     CalendarSettings(
                         // Calendar identity
-                        id = it.getLong(idIdx),
-                        calendarName =  it.getString(nameIdx) ?: "Unknown",
-                        accountName = it.getString(accountNameIdx) ?: "Unknown",
-                        accountType = it.getString(accountTypeIdx) ?: "Unknown",
+                        id = cursor.getLong(idIdx),
+                        calendarName =  cursor.getString(nameIdx) ?: "Unknown",
+                        accountName = cursor.getString(accountNameIdx) ?: "Unknown",
+                        accountType = cursor.getString(accountTypeIdx) ?: "Unknown",
                         // User configuration
-                        sync = true,
-                        nickname = it.getString(nameIdx) ?: "Unknown",
-                        colorHex = "#11aaccee",
-                        ringtone = "default",
-                        offset = 5,
+                        sync = existingSetting?.sync ?: true,
+                        nickname = existingSetting?.nickname ?: cursor.getString(nameIdx) ?: "Unknown",
+                        colorHex = existingSetting?.colorHex ?: "#11aaccee",
+                        ringtone = existingSetting?.ringtone ?: "default",
+                        offset = existingSetting?.offset ?: 5
                     )
                 )
             }

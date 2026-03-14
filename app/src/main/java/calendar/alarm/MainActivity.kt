@@ -67,7 +67,7 @@ class MainActivity : ComponentActivity() {
                 var selectedTab by rememberSaveable { mutableStateOf(0) }
 
                 val repo = CalendarRepository(this)
-                var calendars by remember { mutableStateOf(repo.getCalendars()) }
+                var calendars by remember { mutableStateOf(repo.getCalendars(emptyList())) }
                 var events by remember { mutableStateOf(repo.getEvents()) }
 
                 val calendarSettingsMap = calendars.associate { it.id to it.sync }
@@ -77,7 +77,7 @@ class MainActivity : ComponentActivity() {
                     == PackageManager.PERMISSION_GRANTED
                 ) {
                     events = repo.getEvents()
-                    calendars = repo.getCalendars()
+                    calendars = repo.getCalendars(calendars)
                 } else {
                     requestPermissionLauncher.launch(Manifest.permission.READ_CALENDAR)
                 }

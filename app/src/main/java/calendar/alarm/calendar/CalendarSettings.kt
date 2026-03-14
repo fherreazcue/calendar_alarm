@@ -1,16 +1,15 @@
 package calendar.alarm.calendar
 
-import androidx.compose.ui.graphics.Color
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
-
 data class CalendarSettings(
+    // Calendar identity (never changes)
     val id: Long,
-    var nickname: String,
-    var colorHex: String,
+    val calendarName: String,
     val accountName: String,
-    val accountType: String
-){
-    var sync  by mutableStateOf(true)
-}
+    val accountType: String,
+    // User configuration
+    val sync: Boolean,
+    val nickname: String,
+    val colorHex: String,
+    val ringtone: String,
+    val offset: Int,
+)

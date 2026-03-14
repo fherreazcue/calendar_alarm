@@ -97,11 +97,17 @@ class CalendarRepository(private val context: Context) {
             while (it.moveToNext()) {
                 calendars.add(
                     CalendarSettings(
+                        // Calendar identity
                         id = it.getLong(idIdx),
+                        calendarName =  it.getString(nameIdx) ?: "Unknown",
+                        accountName = it.getString(accountNameIdx) ?: "Unknown",
+                        accountType = it.getString(accountTypeIdx) ?: "Unknown",
+                        // User configuration
+                        sync = true,
                         nickname = it.getString(nameIdx) ?: "Unknown",
                         colorHex = "#11aaccee",
-                        accountName = it.getString(accountNameIdx) ?: "Unknown",
-                        accountType = it.getString(accountTypeIdx) ?: "Unknown"
+                        ringtone = "default",
+                        offset = 5,
                     )
                 )
             }

@@ -1,4 +1,4 @@
-package calendar.alarm.ui
+package calendar.alarm.ui.screens
 
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items

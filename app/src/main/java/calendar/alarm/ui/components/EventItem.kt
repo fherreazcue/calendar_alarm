@@ -31,10 +31,18 @@ fun EventItem(
             .padding(8.dp),
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
-        Column {
-            Text(text = event.title)
-            Text(text = "$start-$finish")
-            Text(text = event.calendarName)
+        Column (modifier = Modifier.weight(1f)){
+            Text(text = event.title,
+                maxLines = 1,
+                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                style = androidx.compose.material3.MaterialTheme.typography.bodyLarge)
+            Text(text = "$start-$finish",
+                maxLines = 1,
+                style = androidx.compose.material3.MaterialTheme.typography.bodyMedium)
+            Text(text = event.calendarName,
+                maxLines = 1,
+                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                style = androidx.compose.material3.MaterialTheme.typography.labelSmall)
         }
         Switch(
             checked = event.alarmEnabled,

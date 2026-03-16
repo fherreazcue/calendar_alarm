@@ -21,6 +21,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.state.ToggleableState
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.core.graphics.toColorInt
 
 import calendar.alarm.calendar.CalendarSettings
@@ -63,7 +64,10 @@ fun AccountItem(
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.weight(1f)
+            ) {
 
             val caret = if (isExpanded) "▼" else "▶"
 
@@ -80,7 +84,11 @@ fun AccountItem(
 
             Spacer(modifier = Modifier.width(8.dp))
 
-            Text(text = "$caret  $accountName")
+            Text(
+                text = "$caret  $accountName",
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
 
         TriStateCheckbox(

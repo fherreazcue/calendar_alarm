@@ -19,6 +19,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.core.graphics.toColorInt
 
 import calendar.alarm.calendar.CalendarSettings
@@ -36,11 +37,14 @@ fun CalendarItem(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(start = 16.dp, top = 4.dp, bottom = 4.dp),
+            .padding(start = 24.dp, top = 4.dp, bottom = 4.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.weight(1f)
+            ) {
             Box(
                 modifier = Modifier
                     .size(20.dp)
@@ -54,7 +58,11 @@ fun CalendarItem(
 
             Spacer(modifier = Modifier.width(10.dp))
 
-            Text(text = calendar.nickname)
+            Text(
+                text = calendar.nickname,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
 
         Checkbox(

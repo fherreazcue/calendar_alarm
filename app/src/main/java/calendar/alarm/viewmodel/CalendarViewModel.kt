@@ -3,22 +3,24 @@ package calendar.alarm.viewmodel
 import androidx.compose.runtime.mutableStateListOf
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.launch
+
 import calendar.alarm.calendar.CalendarEvent
 import calendar.alarm.calendar.CalendarSettings
 import calendar.alarm.calendar.CalendarRepository
 import calendar.alarm.data.CalendarSettingsEntity
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.launch
+import calendar.alarm.alarm.AlarmScheduler
 
-class CalendarViewModel(private val repo: CalendarRepository) : ViewModel() {
+class CalendarViewModel(
+    private val repo: CalendarRepository,
+    private val scheduler: AlarmScheduler,
+) : ViewModel() {
 
-    // Compose observes these
     var calendars = mutableStateListOf<CalendarSettings>()
         private set
 
     var events = mutableStateListOf<CalendarEvent>()
         private set
-
 
     fun loadCalendarsAndEvents() {
         viewModelScope.launch {
@@ -48,6 +50,17 @@ class CalendarViewModel(private val repo: CalendarRepository) : ViewModel() {
     fun updateEvent(eventId: Long, alarmEnabled: Boolean, offset: Int, ringtone: String) {
         viewModelScope.launch {
             repo.saveEventSetting(eventId, alarmEnabled, offset, ringtone)
+
+            val event = events.find { it.id == eventId }
+
+            if (event != null) {
+                if (alarmEnabled) {
+                    scheduler.scheduleAlarm(event, offset)
+                } else {
+                    scheduler.cancelAlarm(eventId)
+                }
+            }
+
             events.replaceAll {
                 if (it.id == eventId) it.copy(alarmEnabled = alarmEnabled) else it
             }

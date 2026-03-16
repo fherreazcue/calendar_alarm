@@ -5,14 +5,15 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import calendar.alarm.ui.theme.CalendarAlarmTheme
 import android.Manifest
+import android.app.AlarmManager
 import android.content.pm.PackageManager
+import android.os.Build
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Column
 import androidx.core.content.ContextCompat
@@ -20,8 +21,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.activity.viewModels
 import calendar.alarm.viewmodel.CalendarViewModel
+import android.provider.Settings
+import android.content.Context
+import android.content.Intent
+import androidx.core.net.toUri
 
 import calendar.alarm.calendar.CalendarRepository
+import calendar.alarm.alarm.AlarmScheduler
 import calendar.alarm.ui.EventListScreen
 import calendar.alarm.ui.CalendarListScreen
 
@@ -31,35 +37,61 @@ class MainActivity : ComponentActivity() {
     private val viewModel by viewModels<CalendarViewModel>{
         object : androidx.lifecycle.ViewModelProvider.Factory {
             override fun <T : androidx.lifecycle.ViewModel> create(modelClass: Class<T>): T {
-                val repo = CalendarRepository(this@MainActivity)
+                val repo = CalendarRepository(applicationContext)
+                val scheduler = AlarmScheduler(applicationContext)
                 @Suppress("UNCHECKED_CAST")
-                return CalendarViewModel(repo) as T
+                return CalendarViewModel(repo, scheduler) as T
             }
         }
     }
 
-    private val requestPermissionLauncher =
-        registerForActivityResult(
-            ActivityResultContracts.RequestPermission()
-        ) { isGranted: Boolean ->
-            if (isGranted) {
-                viewModel.loadCalendarsAndEvents()
+    private val requestPermissionLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions()) { permissions ->
+        val calendarGranted = permissions[Manifest.permission.READ_CALENDAR] ?: false
+        val notificationGranted = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            permissions[Manifest.permission.POST_NOTIFICATIONS] ?: false
+        } else {
+            true
+        }
+
+        if (calendarGranted && notificationGranted) {
+            checkExactAlarmPermission()
+            viewModel.loadCalendarsAndEvents()
+        }
+    }
+
+    private fun checkExactAlarmPermission() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            val alarmManager = getSystemService(Context.ALARM_SERVICE) as AlarmManager
+            if (!alarmManager.canScheduleExactAlarms()) {
+                val intent = Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM).apply{
+                    data = "package:$packageName".toUri()
+                }
+                startActivity(intent)
             }
         }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
         enableEdgeToEdge()
 
-        if (ContextCompat.checkSelfPermission(
-                this,
-                Manifest.permission.READ_CALENDAR
-            ) == PackageManager.PERMISSION_GRANTED
-        ) {
+        // Calendar permissions
+        val permissionsNeeded = mutableListOf(Manifest.permission.READ_CALENDAR)
+        // API 33+ requires explicit notification permission
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            permissionsNeeded.add(Manifest.permission.POST_NOTIFICATIONS)
+        }
+        // Check if we already have them or request them
+        val allGranted = permissionsNeeded.all {
+            ContextCompat.checkSelfPermission(this, it) == PackageManager.PERMISSION_GRANTED
+        }
+        if (allGranted) {
+            checkExactAlarmPermission()
             viewModel.loadCalendarsAndEvents()
         } else {
-            requestPermissionLauncher.launch(Manifest.permission.READ_CALENDAR)
+            requestPermissionLauncher.launch(permissionsNeeded.toTypedArray())
         }
 
         setContent {

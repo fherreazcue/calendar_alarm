@@ -32,18 +32,18 @@ fun EventListScreen(
     }
 
     val dateFormatter = SimpleDateFormat("EEE dd MMM", Locale.getDefault())
-    val groupedEvents = events.groupBy {
+    val groupedEvents = events.distinctBy { it.id }.groupBy {
         dateFormatter.format(Date(it.startTime))
     }
 
     LazyColumn {
         groupedEvents.forEach { (dateString, dayEvents) ->
             // Day divider
-            item(key = "header_$dateString") {
+            item(key = "day_header_$dateString") {
                 DayDivider(dateString)
             }
             // Events
-            items(dayEvents, key = { it.id }) { event ->
+            items(dayEvents, key = { "event_${it.id}" }) { event ->
                 val bgColor = calendarColorMap[event.calendarId] ?: Color.LightGray
                 EventItem(
                     event = event,

@@ -100,6 +100,15 @@ class MainActivity : ComponentActivity() {
             }
         }
     }
+
+    override fun onResume() {
+        super.onResume()
+        // Refresh the list every time the app comes to the foreground
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.READ_CALENDAR)
+            == PackageManager.PERMISSION_GRANTED) {
+            viewModel.loadCalendarsAndEvents()
+        }
+    }
 }
 
 @Composable

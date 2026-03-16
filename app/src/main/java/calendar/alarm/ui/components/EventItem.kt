@@ -24,10 +24,14 @@ fun EventItem(
     val start = formatter.format(Date(event.startTime))
     val finish = formatter.format(Date(event.endTime))
 
+    // Make the background colour slightly transparent if the alarm is disabled
+    val baseAlpha = if (event.alarmEnabled) 1.0f else 0.5f
+    val displayColor = backgroundColor.copy(alpha = backgroundColor.alpha * baseAlpha)
+
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .background(backgroundColor)
+            .background(displayColor)
             .padding(8.dp),
         horizontalArrangement = Arrangement.SpaceBetween
     ) {

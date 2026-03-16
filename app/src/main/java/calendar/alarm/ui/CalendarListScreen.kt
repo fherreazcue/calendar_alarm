@@ -38,7 +38,7 @@ fun hexToColor(hex: String): Color {
     return Color(hex.toColorInt())
 }
 @Composable
-fun CalendarSettingsScreen(
+fun CalendarListScreen(
     calendars: List<CalendarSettings>,
     onSettingsChange: (CalendarSettings) -> Unit
 ) {

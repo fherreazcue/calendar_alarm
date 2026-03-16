@@ -23,7 +23,7 @@ import calendar.alarm.viewmodel.CalendarViewModel
 
 import calendar.alarm.calendar.CalendarRepository
 import calendar.alarm.ui.EventListScreen
-import calendar.alarm.ui.CalendarSettingsScreen
+import calendar.alarm.ui.CalendarListScreen
 
 class MainActivity : ComponentActivity() {
     private val tabs = listOf("Events", "Calendars")
@@ -88,7 +88,7 @@ class MainActivity : ComponentActivity() {
                                     viewModel.updateEvent(eventId, enabled, 5, "default")
                                 }
                             )
-                            1 -> CalendarSettingsScreen(
+                            1 -> CalendarListScreen(
                                 calendars = viewModel.calendars,
                                 onSettingsChange = { updated ->
                                     viewModel.updateCalendar(updated)

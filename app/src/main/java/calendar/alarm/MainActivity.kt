@@ -85,7 +85,14 @@ class MainActivity : ComponentActivity() {
                                 },
                                 calendars = viewModel.calendars,
                                 onEventToggle = { eventId, enabled ->
-                                    viewModel.updateEvent(eventId, enabled, 5, "default")
+                                    val ev = viewModel.events.find { it.id == eventId }
+                                    val cal = viewModel.calendars.find { it.id == ev?.calendarId }
+                                    viewModel.updateEvent(
+                                        eventId,
+                                        enabled,
+                                        cal?.offset ?: 5,
+                                        cal?.ringtone ?: "default"
+                                    )
                                 }
                             )
                             1 -> CalendarListScreen(

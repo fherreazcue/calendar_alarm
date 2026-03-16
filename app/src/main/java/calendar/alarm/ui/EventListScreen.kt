@@ -13,7 +13,8 @@ import androidx.core.graphics.toColorInt
 @Composable
 fun EventListScreen(
     events: List<CalendarEvent>,
-    calendars: List<CalendarSettings>
+    calendars: List<CalendarSettings>,
+    onEventToggle: (Long, Boolean) -> Unit,
 ) {
 
     val calendarColorMap = calendars.associate {
@@ -27,6 +28,9 @@ fun EventListScreen(
 
             EventItem(
                 event = event,
+                onToggle = { enabled ->
+                    onEventToggle(event.id, enabled)
+                },
                 backgroundColor = bgColor
             )
         }

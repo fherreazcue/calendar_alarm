@@ -50,9 +50,11 @@ class CalendarRepository(private val context: Context) {
         return dao.getAllEvents().first()
     }
 
-    fun getEvents(): List<CalendarEvent> {
+    suspend fun getEvents(): List<CalendarEvent> {
 
         val events = mutableListOf<CalendarEvent>()
+        val storedEvents = dao.getAllEvents().first()
+        val storedMap = storedEvents.associateBy { it.eventId }
 
         // 1. Build a map of calendar IDs → names
         val calendarCursor = context.contentResolver.query(
@@ -100,15 +102,18 @@ class CalendarRepository(private val context: Context) {
             while (it.moveToNext()) {
                 val calId = it.getLong(calIdIdx)
                 val calName = calendarMap[calId] ?: "Unknown"
+                val eventId = it.getLong(idIdx)
+                val stored = storedMap[eventId]
 
                 events.add(
                     CalendarEvent(
-                        id = it.getLong(idIdx),
+                        id = eventId,
                         title = it.getString(titleIdx) ?: "",
                         startTime = it.getLong(startIdx),
                         endTime = it.getLong(endIdx),
                         calendarId = calId,
-                        calendarName = calName
+                        calendarName = calName,
+                        alarmEnabled = stored?.alarmEnabled ?: true,
                     )
                 )
             }

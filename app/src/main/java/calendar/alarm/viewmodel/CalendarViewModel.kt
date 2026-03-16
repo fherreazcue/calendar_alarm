@@ -41,7 +41,9 @@ class CalendarViewModel(private val repo: CalendarRepository) : ViewModel() {
     fun updateEvent(eventId: Long, alarmEnabled: Boolean, offset: Int, ringtone: String) {
         viewModelScope.launch {
             repo.saveEventSetting(eventId, alarmEnabled, offset, ringtone)
-            // update events if needed
+            events.replaceAll {
+                if (it.id == eventId) it.copy(alarmEnabled = alarmEnabled) else it
+            }
         }
     }
 }

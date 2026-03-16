@@ -20,13 +20,13 @@ import androidx.compose.ui.graphics.Color
 @Composable
 fun EventItem(
     event: CalendarEvent,
+    onToggle: (Boolean) -> Unit,
     backgroundColor: Color,
     modifier: Modifier = Modifier
 ) {
     val formatter = SimpleDateFormat("EEE HH:mm", Locale.getDefault())
     val start = formatter.format(Date(event.startTime))
     val finish = formatter.format(Date(event.endTime))
-    var alarmEnabled by remember { mutableStateOf(true) }
 
     Row(
         modifier = modifier
@@ -41,8 +41,8 @@ fun EventItem(
             Text(text = event.calendarName)
         }
         Switch(
-            checked = alarmEnabled,
-            onCheckedChange = { alarmEnabled = it }
+            checked = event.alarmEnabled,
+            onCheckedChange = { onToggle(it) }
         )
     }
 }

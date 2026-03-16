@@ -16,7 +16,7 @@ import android.content.pm.PackageManager
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Column
 import androidx.core.content.ContextCompat
-import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.activity.viewModels
 import calendar.alarm.viewmodel.CalendarViewModel
@@ -67,7 +67,7 @@ class MainActivity : ComponentActivity() {
                 var selectedTab by rememberSaveable { mutableIntStateOf(0) }
 
                 Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
-                    Column(modifier = Modifier.fillMaxSize().statusBarsPadding()) {
+                    Column(modifier = Modifier.fillMaxSize().padding(innerPadding)) {
                         TabRow(selectedTabIndex = selectedTab) {
                             tabs.forEachIndexed { index, title ->
                                 Tab(

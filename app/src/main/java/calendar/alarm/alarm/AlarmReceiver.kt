@@ -34,6 +34,7 @@ class EventAlarmReceiver : BroadcastReceiver() {
                     Intent.FLAG_ACTIVITY_NO_USER_ACTION or
                     Intent.FLAG_ACTIVITY_CLEAR_TOP
             putExtra("title", title)
+            putExtra("notificationId", notificationId)
         }
 
         val fullScreenPendingIntent = PendingIntent.getActivity(

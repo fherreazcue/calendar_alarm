@@ -9,10 +9,13 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.Button
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+
+import calendar.alarm.ui.screens.AlarmActivityScreen
 
 class AlarmActivity : ComponentActivity() {
     private var ringtone: Ringtone? = null
@@ -32,19 +35,14 @@ class AlarmActivity : ComponentActivity() {
         val title = intent.getStringExtra("title") ?: "Alarm"
 
         setContent {
-            Column(
-                modifier = Modifier.fillMaxSize(),
-                verticalArrangement = Arrangement.Center,
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                Text(text = "ALARM: $title")
-                Spacer(modifier = Modifier.height(20.dp))
-                Button(onClick = {
-                    ringtone?.stop()
-                    finish()
-                }) {
-                    Text("Dismiss")
-                }
+            MaterialTheme {
+                AlarmActivityScreen(
+                    title = title,
+                    onDismiss = {
+                        ringtone?.stop()
+                        finish()
+                    }
+                )
             }
         }
     }

@@ -1,0 +1,28 @@
+package calendar.alarm.data
+
+import androidx.room.*
+import kotlinx.coroutines.flow.Flow
+
+@Dao
+interface SettingsDao {
+
+    // Calendar settings
+    @Query("SELECT * FROM calendar_settings")
+    fun getAllCalendars(): Flow<List<CalendarSettingsEntity>>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertCalendar(setting: CalendarSettingsEntity)
+
+    @Update
+    suspend fun updateCalendar(setting: CalendarSettingsEntity)
+
+    // Event settings
+    @Query("SELECT * FROM event_settings")
+    fun getAllEvents(): Flow<List<EventSettingsEntity>>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertEvent(setting: EventSettingsEntity)
+
+    @Update
+    suspend fun updateEvent(setting: EventSettingsEntity)
+}

@@ -1,0 +1,60 @@
+package calendar.alarm.viewmodel
+
+import androidx.compose.runtime.mutableStateListOf
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import calendar.alarm.calendar.CalendarEvent
+import calendar.alarm.calendar.CalendarSettings
+import calendar.alarm.calendar.CalendarRepository
+import calendar.alarm.data.CalendarSettingsEntity
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+
+class CalendarViewModel(private val repo: CalendarRepository) : ViewModel() {
+
+    // Compose observes these
+    var calendars = mutableStateListOf<CalendarSettings>()
+        private set
+
+    var events = mutableStateListOf<CalendarEvent>()
+        private set
+
+
+    fun loadCalendarsAndEvents() {
+        viewModelScope.launch {
+            val stored = repo.getStoredCalendars().map { it.toCalendarSettings() }
+            calendars.clear()
+            calendars.addAll(repo.getCalendars(existing = stored))
+
+            events.clear()
+            events.addAll(repo.getEvents())
+        }
+    }
+
+    fun updateCalendar(setting: CalendarSettings) {
+        viewModelScope.launch {
+            repo.saveCalendarSetting(setting)
+            calendars.replaceAll { if (it.id == setting.id) setting else it }
+        }
+    }
+
+    fun updateEvent(eventId: Long, alarmEnabled: Boolean, offset: Int, ringtone: String) {
+        viewModelScope.launch {
+            repo.saveEventSetting(eventId, alarmEnabled, offset, ringtone)
+            // update events if needed
+        }
+    }
+}
+
+/** Helper to convert entity → CalendarSettings */
+private fun CalendarSettingsEntity.toCalendarSettings() = CalendarSettings(
+    id = this.calendarId,
+    calendarName = this.calendarName,
+    accountName = this.accountName,
+    accountType = this.accountType,
+    sync = this.sync,
+    nickname = this.nickname,
+    colorHex = this.colorHex,
+    ringtone = this.ringtone,
+    offset = this.offset
+)

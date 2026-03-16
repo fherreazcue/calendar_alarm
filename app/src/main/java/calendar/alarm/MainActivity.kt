@@ -18,6 +18,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.core.content.ContextCompat
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.activity.viewModels
+import calendar.alarm.viewmodel.CalendarViewModel
 
 import calendar.alarm.calendar.CalendarRepository
 import calendar.alarm.calendar.CalendarEvent
@@ -39,7 +41,11 @@ class MainActivity : ComponentActivity() {
     private var eventsText: String = "No permission"
 
     private fun loadEvents() {
-        val repo = CalendarRepository(this)
+        val repo = try {
+            CalendarRepository(this)
+        } catch (e: Exception) {
+            TODO("Not yet implemented")
+        }
         val events = repo.getEvents()
         eventsText = "${events.size} events found"
     }
@@ -66,18 +72,22 @@ class MainActivity : ComponentActivity() {
             CalendarAlarmTheme {
                 var selectedTab by rememberSaveable { mutableStateOf(0) }
 
-                val repo = CalendarRepository(this)
-                var calendars by remember { mutableStateOf(repo.getCalendars(emptyList())) }
-                var events by remember { mutableStateOf(repo.getEvents()) }
-
-                val calendarSettingsMap = calendars.associate { it.id to it.sync }
+                val viewModel by viewModels<CalendarViewModel> {
+                    object : androidx.lifecycle.ViewModelProvider.Factory {
+                        override fun <T : androidx.lifecycle.ViewModel> create(modelClass: Class<T>): T {
+                            val repo = CalendarRepository(this@MainActivity)
+                            @Suppress("UNCHECKED_CAST")
+                            return CalendarViewModel(repo) as T
+                        }
+                    }
+                }
 
                 // Load calendars & events after permission
                 if (ContextCompat.checkSelfPermission(this, Manifest.permission.READ_CALENDAR)
                     == PackageManager.PERMISSION_GRANTED
                 ) {
-                    events = repo.getEvents()
-                    calendars = repo.getCalendars(calendars)
+                    // Tell ViewModel to load data
+                    viewModel.loadCalendarsAndEvents()
                 } else {
                     requestPermissionLauncher.launch(Manifest.permission.READ_CALENDAR)
                 }
@@ -96,17 +106,17 @@ class MainActivity : ComponentActivity() {
 
                         when (selectedTab) {
                             0 -> EventListScreen(
-                                events = events.filter { calendarSettingsMap[it.calendarId] == true },
-                                calendars=calendars
+                                events = viewModel.events.filter {
+                                    viewModel.calendars.find { cal -> cal.id == it.calendarId }?.sync == true
+                                },
+                                calendars = viewModel.calendars
                             )
                             1 -> CalendarSettingsScreen(
-                                calendars = calendars,
-                                onSettingsChange = { updatedCalendar ->
-                                    calendars = calendars.map {
-                                        if (it.id == updatedCalendar.id) updatedCalendar else it
-                                    }
+                                calendars = viewModel.calendars,
+                                onSettingsChange = { updated ->
+                                    viewModel.updateCalendar(updated)
                                 }
-                            )  // Calendars tab
+                            )
                         }
                     }
                 }

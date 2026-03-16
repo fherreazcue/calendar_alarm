@@ -3,9 +3,52 @@ package calendar.alarm.calendar
 import android.content.Context
 import android.provider.CalendarContract
 import androidx.compose.ui.graphics.Color
+import kotlinx.coroutines.flow.first
+
+import calendar.alarm.data.CalendarSettingsEntity
+import calendar.alarm.data.EventSettingsEntity
+import calendar.alarm.data.DatabaseProvider
 
 
 class CalendarRepository(private val context: Context) {
+
+    private val dao = DatabaseProvider.getDatabase(context).settingsDao()
+
+    suspend fun saveCalendarSetting(setting: CalendarSettings) {
+        dao.insertCalendar(
+            CalendarSettingsEntity(
+                calendarId = setting.id,
+                calendarName = setting.calendarName,
+                accountName = setting.accountName,
+                accountType = setting.accountType,
+                sync = setting.sync,
+                nickname = setting.nickname,
+                colorHex = setting.colorHex,
+                ringtone = setting.ringtone,
+                offset = setting.offset
+            )
+        )
+    }
+
+    suspend fun saveEventSetting(eventId: Long, alarmEnabled: Boolean, offset: Int, ringtone: String) {
+        dao.insertEvent(
+            EventSettingsEntity(
+                eventId = eventId,
+                calendarId = 0, // optional: you can store the calendarId if needed
+                alarmEnabled = alarmEnabled,
+                alarmOffset = offset,
+                ringtone = ringtone
+            )
+        )
+    }
+
+    suspend fun getStoredCalendars(): List<CalendarSettingsEntity> {
+        return dao.getAllCalendars().first() // collect Flow once
+    }
+
+    suspend fun getStoredEvents(): List<EventSettingsEntity> {
+        return dao.getAllEvents().first()
+    }
 
     fun getEvents(): List<CalendarEvent> {
 

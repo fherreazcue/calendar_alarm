@@ -4,14 +4,16 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.background
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.unit.dp
 import androidx.compose.material3.Switch
 import java.text.SimpleDateFormat
 import java.util.*
-import calendar.alarm.calendar.CalendarEvent
-import androidx.compose.foundation.background
-import androidx.compose.ui.graphics.Color
 
+import calendar.alarm.calendar.CalendarEvent
 
 @Composable
 fun EventItem(
@@ -27,11 +29,20 @@ fun EventItem(
     // Make the background colour slightly transparent if the alarm is disabled
     val baseAlpha = if (event.alarmEnabled) 1.0f else 0.5f
     val displayColor = backgroundColor.copy(alpha = backgroundColor.alpha * baseAlpha)
+    // Add volume with vertical gradient to darker color at top and bottom
+    val volumeProportion = 0.1f
+    val darkerColor = lerp(displayColor, Color.Black, 0.15f)
+    val volumeBrush = Brush.verticalGradient(
+        0.00f to darkerColor,
+        volumeProportion to displayColor,
+        1.00f-volumeProportion to displayColor,
+        1.00f to darkerColor
+    )
 
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .background(displayColor)
+            .background(volumeBrush)
             .padding(8.dp),
         horizontalArrangement = Arrangement.SpaceBetween
     ) {

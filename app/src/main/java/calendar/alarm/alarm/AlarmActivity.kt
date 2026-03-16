@@ -43,7 +43,7 @@ class AlarmActivity : ComponentActivity() {
                             notificationManager.cancel(notificationId)
                         }
                         // Close the alarm screen
-                        finish()
+                        finishAndRemoveTask()
                     }
                 )
             }

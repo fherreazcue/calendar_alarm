@@ -30,6 +30,20 @@ class CalendarViewModel(
 
             events.clear()
             events.addAll(repo.getEvents(existingCalendars = stored))
+
+            syncAlarmsWithDatabase(events)
+        }
+    }
+
+    private fun syncAlarmsWithDatabase(events: List<CalendarEvent>) {
+        events.forEach { event ->
+            if (event.alarmEnabled) {
+                // Find the offset from the matching calendar
+                val cal = calendars.find { it.id == event.calendarId }
+                val offset = cal?.offset ?: 0
+
+                scheduler.scheduleAlarm(event, offset)
+            }
         }
     }
 

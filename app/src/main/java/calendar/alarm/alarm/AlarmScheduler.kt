@@ -14,13 +14,30 @@ class AlarmScheduler(private val context: Context) {
         // Calculate trigger time (Event Start - Offset)
         val triggerTime = event.startTime - (offsetMinutes * 60 * 1000)
 
+        // Skip if the alarm is in the past
+        if (triggerTime <= System.currentTimeMillis()) {
+            return
+        }
+
+        val requestCode = (event.id.toString() + event.startTime.toString()).hashCode()
+
+        // Check if the alarm is already scheduled
+        val alreadyScheduled = PendingIntent.getBroadcast(
+            context,
+            requestCode,
+            Intent(context, EventAlarmReceiver::class.java),
+            PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE
+        ) != null
+        if (alreadyScheduled) {
+            return
+        }
+
         // Create the intent for our BroadcastReceiver
         val intent = Intent(context, EventAlarmReceiver::class.java).apply {
             putExtra("eventId", event.id)
             putExtra("title", event.title)
             putExtra("startTime", event.startTime)
         }
-        val requestCode = (event.id.toString() + event.startTime.toString()).hashCode()
 
         // Create a PendingIntent. The request code must be unique (using event.id)
         val pendingIntent = PendingIntent.getBroadcast(

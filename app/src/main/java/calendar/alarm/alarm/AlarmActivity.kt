@@ -7,13 +7,8 @@ import android.media.RingtoneManager
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.compose.foundation.layout.*
-import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
+import android.app.NotificationManager
 
 import calendar.alarm.ui.screens.AlarmActivityScreen
 
@@ -33,13 +28,21 @@ class AlarmActivity : ComponentActivity() {
         ringtone?.play()
 
         val title = intent.getStringExtra("title") ?: "Alarm"
+        val notificationId = intent.getIntExtra("notificationId", -1)
 
         setContent {
             MaterialTheme {
                 AlarmActivityScreen(
                     title = title,
                     onDismiss = {
+                        // Stop sound
                         ringtone?.stop()
+                        // Dismiss notification
+                        if (notificationId != -1) {
+                            val notificationManager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+                            notificationManager.cancel(notificationId)
+                        }
+                        // Close the alarm screen
                         finish()
                     }
                 )

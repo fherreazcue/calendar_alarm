@@ -17,6 +17,11 @@ val presetColors = listOf(
     "#4CAF50", "#8BC34A", "#FFC107", "#FF9800"
 )
 
+
+fun isValidHex(hex: String): Boolean {
+    return Regex("^#([0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})$").matches(hex)
+}
+
 fun hexToColor(hex: String): Color {
     return Color(android.graphics.Color.parseColor(hex))
 }

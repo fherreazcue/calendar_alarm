@@ -18,7 +18,7 @@ fun EventListScreen(
 ) {
 
     val calendarColorMap = calendars.associate {
-        it.id to hexToColor(it.colorHex)
+        it.id to Color(it.colorHex.toColorInt())
     }
 
     LazyColumn {

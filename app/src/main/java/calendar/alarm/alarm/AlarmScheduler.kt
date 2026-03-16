@@ -18,12 +18,14 @@ class AlarmScheduler(private val context: Context) {
         val intent = Intent(context, EventAlarmReceiver::class.java).apply {
             putExtra("eventId", event.id)
             putExtra("title", event.title)
+            putExtra("startTime", event.startTime)
         }
+        val requestCode = (event.id.toString() + event.startTime.toString()).hashCode()
 
         // Create a PendingIntent. The request code must be unique (using event.id)
         val pendingIntent = PendingIntent.getBroadcast(
             context,
-            event.id.toInt(),
+            requestCode,
             intent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )

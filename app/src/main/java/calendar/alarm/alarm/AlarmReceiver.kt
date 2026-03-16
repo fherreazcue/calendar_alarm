@@ -2,6 +2,7 @@ package calendar.alarm.alarm
 
 import android.app.NotificationChannel
 import android.app.NotificationManager
+import android.app.PendingIntent
 import androidx.core.app.NotificationCompat
 import android.content.BroadcastReceiver
 import android.content.Context
@@ -12,8 +13,10 @@ class EventAlarmReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
 
         val eventId = intent.getLongExtra("eventId", -1)
+        val startTime = intent.getLongExtra("startTime", 0)
         val title = intent.getStringExtra("title") ?: "Calendar event"
 
+        val notificationId = (eventId.toString() + startTime.toString()).hashCode()
         val notificationManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         val channelId = "event_alarms"
 
@@ -26,14 +29,31 @@ class EventAlarmReceiver : BroadcastReceiver() {
         }
         notificationManager.createNotificationChannel(channel)
 
+        val fullScreenIntent = Intent(context, AlarmActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or
+                    Intent.FLAG_ACTIVITY_NO_USER_ACTION or
+                    Intent.FLAG_ACTIVITY_CLEAR_TOP
+            putExtra("title", title)
+        }
+
+        val fullScreenPendingIntent = PendingIntent.getActivity(
+            context,
+            notificationId,
+            fullScreenIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+
         val notification = NotificationCompat.Builder(context, channelId)
-            .setSmallIcon(android.R.drawable.ic_lock_idle_alarm) // Use a system icon for testing
-            .setContentTitle("Event Starting Soon")
+            .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
+            .setContentTitle("Alarm")
             .setContentText(title)
-            .setPriority(NotificationCompat.PRIORITY_HIGH)
-            .setAutoCancel(true)
+            .setPriority(NotificationCompat.PRIORITY_MAX)
+            .setCategory(NotificationCompat.CATEGORY_ALARM)
+            .setFullScreenIntent(fullScreenPendingIntent, true)
+            .setAutoCancel(true) // Automatically remove notification when clicked
+            .setOngoing(false) // Ensure it's dismissible
             .build()
 
-        notificationManager.notify(eventId.toInt(), notification)
+        notificationManager.notify(notificationId, notification)
     }
 }

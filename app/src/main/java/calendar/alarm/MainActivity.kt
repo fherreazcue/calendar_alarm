@@ -50,21 +50,28 @@ class MainActivity : ComponentActivity() {
         val calendarGranted = permissions[Manifest.permission.READ_CALENDAR] ?: false
         val notificationGranted = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             permissions[Manifest.permission.POST_NOTIFICATIONS] ?: false
-        } else {
-            true
-        }
+        } else { true }
 
         if (calendarGranted && notificationGranted) {
-            checkExactAlarmPermission()
+            checkSpecialPermissions()
             viewModel.loadCalendarsAndEvents()
         }
     }
 
-    private fun checkExactAlarmPermission() {
+    private fun checkSpecialPermissions() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             val alarmManager = getSystemService(Context.ALARM_SERVICE) as AlarmManager
             if (!alarmManager.canScheduleExactAlarms()) {
                 val intent = Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM).apply{
+                    data = "package:$packageName".toUri()
+                }
+                startActivity(intent)
+            }
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            val nManager = getSystemService(Context.NOTIFICATION_SERVICE) as android.app.NotificationManager
+            if (!nManager.canUseFullScreenIntent()) {
+                val intent = Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT).apply {
                     data = "package:$packageName".toUri()
                 }
                 startActivity(intent)
@@ -88,7 +95,7 @@ class MainActivity : ComponentActivity() {
             ContextCompat.checkSelfPermission(this, it) == PackageManager.PERMISSION_GRANTED
         }
         if (allGranted) {
-            checkExactAlarmPermission()
+            checkSpecialPermissions()
             viewModel.loadCalendarsAndEvents()
         } else {
             requestPermissionLauncher.launch(permissionsNeeded.toTypedArray())

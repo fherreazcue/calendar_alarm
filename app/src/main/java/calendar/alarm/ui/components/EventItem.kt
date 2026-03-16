@@ -22,7 +22,7 @@ fun EventItem(
     backgroundColor: Color,
     modifier: Modifier = Modifier
 ) {
-    val formatter = SimpleDateFormat("EEE HH:mm", Locale.getDefault())
+    val formatter = SimpleDateFormat("HH:mm", Locale.getDefault())
     val start = formatter.format(Date(event.startTime))
     val finish = formatter.format(Date(event.endTime))
 

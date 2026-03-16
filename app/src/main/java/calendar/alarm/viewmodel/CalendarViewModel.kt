@@ -24,10 +24,10 @@ class CalendarViewModel(private val repo: CalendarRepository) : ViewModel() {
         viewModelScope.launch {
             val stored = repo.getStoredCalendars().map { it.toCalendarSettings() }
             calendars.clear()
-            calendars.addAll(repo.getCalendars(existing = stored))
+            calendars.addAll(repo.getCalendars(existingCalendars = stored))
 
             events.clear()
-            events.addAll(repo.getEvents())
+            events.addAll(repo.getEvents(existingCalendars = stored))
         }
     }
 

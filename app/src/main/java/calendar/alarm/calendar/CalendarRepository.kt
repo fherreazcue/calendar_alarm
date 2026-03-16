@@ -2,7 +2,6 @@ package calendar.alarm.calendar
 
 import android.content.Context
 import android.provider.CalendarContract
-import androidx.compose.ui.graphics.Color
 import kotlinx.coroutines.flow.first
 
 import calendar.alarm.data.CalendarSettingsEntity
@@ -50,18 +49,19 @@ class CalendarRepository(private val context: Context) {
         return dao.getAllEvents().first()
     }
 
-    suspend fun getEvents(): List<CalendarEvent> {
+    suspend fun getEvents(existingCalendars: List<CalendarSettings>): List<CalendarEvent> {
+        // Fetch stored settings
+        val existingMap = existingCalendars.associateBy { it.id }
+        val storedEvents = dao.getAllEvents().first().associateBy { it.eventId }
 
-        val events = mutableListOf<CalendarEvent>()
-        val storedEvents = dao.getAllEvents().first()
-        val storedMap = storedEvents.associateBy { it.eventId }
-
-        // 1. Build a map of calendar IDs → names
+        // Query System Calendars
         val calendarCursor = context.contentResolver.query(
             CalendarContract.Calendars.CONTENT_URI,
             arrayOf(CalendarContract.Calendars._ID, CalendarContract.Calendars.CALENDAR_DISPLAY_NAME),
             null, null, null
         )
+
+        // Combine with stored calendars
         val calendarMap = mutableMapOf<Long, String>()
         calendarCursor?.use {
             val idIdx = it.getColumnIndex(CalendarContract.Calendars._ID)
@@ -71,7 +71,7 @@ class CalendarRepository(private val context: Context) {
             }
         }
 
-        // 2. Query upcoming events
+        // Query upcoming events
         val projection = arrayOf(
             CalendarContract.Events._ID,
             CalendarContract.Events.TITLE,
@@ -92,6 +92,7 @@ class CalendarRepository(private val context: Context) {
             CalendarContract.Events.DTSTART + " ASC"
         )
 
+        val events = mutableListOf<CalendarEvent>()
         eventCursor?.use {
             val idIdx = it.getColumnIndex(CalendarContract.Events._ID)
             val titleIdx = it.getColumnIndex(CalendarContract.Events.TITLE)
@@ -101,9 +102,9 @@ class CalendarRepository(private val context: Context) {
 
             while (it.moveToNext()) {
                 val calId = it.getLong(calIdIdx)
-                val calName = calendarMap[calId] ?: "Unknown"
                 val eventId = it.getLong(idIdx)
-                val stored = storedMap[eventId]
+                val calName = existingMap[calId]?.nickname ?: calendarMap[calId] ?: "Unknown"
+                val stored = storedEvents[eventId]
 
                 events.add(
                     CalendarEvent(
@@ -122,10 +123,10 @@ class CalendarRepository(private val context: Context) {
         return events
     }
 
-    fun getCalendars(existing: List<CalendarSettings>): List<CalendarSettings> {
+    fun getCalendars(existingCalendars: List<CalendarSettings>): List<CalendarSettings> {
         val calendars = mutableListOf<CalendarSettings>()
 
-        val existingMap = existing.associateBy { it.id }
+        val existingMap = existingCalendars.associateBy { it.id }
 
         val cursor = context.contentResolver.query(
             CalendarContract.Calendars.CONTENT_URI,

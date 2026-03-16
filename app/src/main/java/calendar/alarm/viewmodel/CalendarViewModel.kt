@@ -36,6 +36,13 @@ class CalendarViewModel(private val repo: CalendarRepository) : ViewModel() {
             repo.saveCalendarSetting(setting)
             calendars.replaceAll { if (it.id == setting.id) setting else it }
         }
+        events.replaceAll { event ->
+            if (event.calendarId == setting.id) {
+                event.copy(calendarName = setting.nickname)
+            } else {
+                event
+            }
+        }
     }
 
     fun updateEvent(eventId: Long, alarmEnabled: Boolean, offset: Int, ringtone: String) {

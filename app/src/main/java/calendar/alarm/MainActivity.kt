@@ -28,8 +28,8 @@ import androidx.core.net.toUri
 
 import calendar.alarm.calendar.CalendarRepository
 import calendar.alarm.alarm.AlarmScheduler
-import calendar.alarm.ui.EventListScreen
-import calendar.alarm.ui.CalendarListScreen
+import calendar.alarm.ui.screens.EventListScreen
+import calendar.alarm.ui.screens.CalendarListScreen
 
 class MainActivity : ComponentActivity() {
     private val tabs = listOf("Events", "Calendars")

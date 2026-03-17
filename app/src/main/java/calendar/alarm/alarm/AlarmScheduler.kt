@@ -24,7 +24,6 @@ class AlarmScheduler(private val context: Context) {
 
         // Skip (cancel) if the alarm is in the past
         if (triggerTime <= System.currentTimeMillis()) {
-            cancelAlarm(event)
             val eventId = cancelAlarm(event)
             if (eventId != null) {
                 return SchedulerAction.Cancelled(eventId)

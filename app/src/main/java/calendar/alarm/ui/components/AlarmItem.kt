@@ -9,6 +9,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.unit.dp
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.Icon
+import androidx.compose.ui.Alignment
 import java.text.SimpleDateFormat
 import java.util.*
 
@@ -18,6 +23,7 @@ import calendar.alarm.data.ScheduledAlarmEntity
 fun AlarmItem(
     alarm: ScheduledAlarmEntity,
     backgroundColor: Color,
+    onDeleteClick: (Long) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val formatter = SimpleDateFormat("HH:mm", Locale.getDefault())
@@ -39,20 +45,38 @@ fun AlarmItem(
             .fillMaxWidth()
             .background(volumeBrush)
             .padding(8.dp),
-        horizontalArrangement = Arrangement.SpaceBetween
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
     ) {
-        Column (modifier = Modifier.weight(1f)){
-            Text(text = trigger,
+        Column (modifier = Modifier.weight(1f)) {
+            Text(
+                text = trigger,
                 maxLines = 1,
                 overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-                style = androidx.compose.material3.MaterialTheme.typography.labelSmall)
+                style = androidx.compose.material3.MaterialTheme.typography.bodyLarge
+            )
+        }
+        Column (modifier = Modifier.weight(3f)){
             Text(text = alarm.title,
                 maxLines = 1,
                 overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-                style = androidx.compose.material3.MaterialTheme.typography.bodyLarge)
-            Text(text = start,
-                maxLines = 1,
                 style = androidx.compose.material3.MaterialTheme.typography.bodyMedium)
+            Text(text = "Event starting at $start",
+                maxLines = 1,
+                style = androidx.compose.material3.MaterialTheme.typography.labelSmall)
+        }
+        Column (
+            modifier = Modifier.weight(1f),
+            horizontalAlignment = Alignment.End,
+        ) {
+            IconButton(
+                onClick = { onDeleteClick(alarm.eventId) }
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Delete,
+                    contentDescription = "Delete Alarm",
+                )
+            }
         }
     }
 }

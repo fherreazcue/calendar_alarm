@@ -18,6 +18,7 @@ import calendar.alarm.calendar.CalendarSettings
 fun AlarmListScreen(
     alarms: List<ScheduledAlarmEntity>,
     calendars: List<CalendarSettings>,
+    onDeleteAlarm: (ScheduledAlarmEntity) -> Unit
 ) {
 
     val calendarColorMap = calendars.associate {
@@ -40,7 +41,8 @@ fun AlarmListScreen(
                 val bgColor = calendarColorMap[alarm.calendarId] ?: Color.LightGray
                 AlarmItem(
                     alarm = alarm,
-                    backgroundColor = bgColor
+                    backgroundColor = bgColor,
+                    onDeleteClick = { onDeleteAlarm(alarm) },
                 )
             }
         }

@@ -149,7 +149,17 @@ class MainActivity : ComponentActivity() {
                             )
                             2 -> AlarmListScreen(
                                 alarms = alarms,
-                                calendars = viewModel.calendars
+                                calendars = viewModel.calendars,
+                                onDeleteAlarm = { alarm ->
+                                    val ev = viewModel.events.find { it.id == alarm.eventId }
+                                    val cal = viewModel.calendars.find { it.id == ev?.calendarId }
+                                    viewModel.updateEvent(
+                                        alarm.eventId,
+                                        false,
+                                        cal?.offset ?: 5,
+                                        cal?.ringtone ?: "default"
+                                    )
+                                }
                             )
                         }
                     }

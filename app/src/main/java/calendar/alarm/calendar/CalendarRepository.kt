@@ -6,7 +6,9 @@ import kotlinx.coroutines.flow.first
 
 import calendar.alarm.data.CalendarSettingsEntity
 import calendar.alarm.data.EventSettingsEntity
+import calendar.alarm.data.ScheduledAlarmEntity
 import calendar.alarm.data.DatabaseProvider
+import kotlinx.coroutines.flow.StateFlow
 
 
 class CalendarRepository(private val context: Context) {
@@ -168,5 +170,16 @@ class CalendarRepository(private val context: Context) {
         return calendars
     }
 
+    fun observeScheduledAlarms(): kotlinx.coroutines.flow.Flow<List<ScheduledAlarmEntity>> {
+        return dao.getScheduledAlarms()
+    }
+
+    suspend fun insertScheduledAlarm(alarm: ScheduledAlarmEntity) {
+        dao.insertScheduledAlarm(alarm)
+    }
+
+    suspend fun deleteScheduledAlarm(eventId: Long) {
+        dao.deleteScheduledAlarm(eventId)
+    }
 
 }

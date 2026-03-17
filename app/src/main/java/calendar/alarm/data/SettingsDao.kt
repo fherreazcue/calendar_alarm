@@ -25,4 +25,14 @@ interface SettingsDao {
 
     @Update
     suspend fun updateEvent(setting: EventSettingsEntity)
+
+    @Query("SELECT * FROM scheduled_alarms ORDER BY triggerTime ASC")
+    fun getScheduledAlarms(): Flow<List<ScheduledAlarmEntity>>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertScheduledAlarm(alarm: ScheduledAlarmEntity)
+
+    @Query("DELETE FROM scheduled_alarms WHERE eventId = :eventId")
+    suspend fun deleteScheduledAlarm(eventId: Long)
+
 }

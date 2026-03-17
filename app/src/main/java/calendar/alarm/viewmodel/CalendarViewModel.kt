@@ -9,7 +9,12 @@ import calendar.alarm.calendar.CalendarEvent
 import calendar.alarm.calendar.CalendarSettings
 import calendar.alarm.calendar.CalendarRepository
 import calendar.alarm.data.CalendarSettingsEntity
+import calendar.alarm.data.ScheduledAlarmEntity
 import calendar.alarm.alarm.AlarmScheduler
+import calendar.alarm.alarm.SchedulerAction
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.stateIn
 
 class CalendarViewModel(
     private val repo: CalendarRepository,
@@ -22,6 +27,11 @@ class CalendarViewModel(
 
     var events = mutableStateListOf<CalendarEvent>()
         private set
+
+    val alarms: StateFlow<List<ScheduledAlarmEntity>> =
+        repo.observeScheduledAlarms()
+            .stateIn(viewModelScope,
+                SharingStarted.WhileSubscribed(5000), emptyList())
 
     fun loadCalendarsAndEvents() {
         if (isSyncing) return
@@ -43,9 +53,10 @@ class CalendarViewModel(
         }
     }
 
-    private fun syncAlarmsWithDatabase(events: List<CalendarEvent>) {
+    private suspend fun syncAlarmsWithDatabase(events: List<CalendarEvent>) {
+        val windowEnd = System.currentTimeMillis() + (3 * 24 * 60 * 60 * 1000L) // 3 days from now
         events.forEach { event ->
-            val windowEnd = System.currentTimeMillis() + (3 * 24 * 60 * 60 * 1000L) // 3 days from now
+
             val parentCalendar = calendars.find { it.id == event.calendarId }
             val isSyncEnabled = parentCalendar?.sync == true
             if (isSyncEnabled && event.alarmEnabled && event.startTime < windowEnd) {
@@ -53,9 +64,15 @@ class CalendarViewModel(
                 val cal = calendars.find { it.id == event.calendarId }
                 val offset = cal?.offset ?: 0
 
-                scheduler.scheduleAlarm(event, offset)
+                val result = scheduler.scheduleAlarm(event, offset)
+                when (result) {
+                    is SchedulerAction.Scheduled -> repo.insertScheduledAlarm(result.entity)
+                    is SchedulerAction.Cancelled -> repo.deleteScheduledAlarm(result.eventId)
+                    else -> {}
+                }
             } else {
-                scheduler.cancelAlarm(event)
+                val eventId = scheduler.cancelAlarm(event)
+                eventId?.let { repo.deleteScheduledAlarm(it) }
             }
         }
     }
@@ -82,9 +99,15 @@ class CalendarViewModel(
 
             if (event != null) {
                 if (alarmEnabled) {
-                    scheduler.scheduleAlarm(event, offset)
+                    val result = scheduler.scheduleAlarm(event, offset)
+                    when (result) {
+                        is SchedulerAction.Scheduled -> repo.insertScheduledAlarm(result.entity)
+                        is SchedulerAction.Cancelled -> repo.deleteScheduledAlarm(result.eventId)
+                        else -> {}
+                    }
                 } else {
-                    scheduler.cancelAlarm(event)
+                    val eventId = scheduler.cancelAlarm(event)
+                    eventId?.let { repo.deleteScheduledAlarm(it) }
                 }
             }
 

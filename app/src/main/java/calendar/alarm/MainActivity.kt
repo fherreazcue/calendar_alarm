@@ -32,10 +32,11 @@ import calendar.alarm.calendar.CalendarRepository
 import calendar.alarm.alarm.AlarmScheduler
 import calendar.alarm.ui.screens.EventListScreen
 import calendar.alarm.ui.screens.CalendarListScreen
+import calendar.alarm.ui.screens.AlarmListScreen
 import calendar.alarm.calendar.CalendarObserver
 
 class MainActivity : ComponentActivity() {
-    private val tabs = listOf("Events", "Calendars")
+    private val tabs = listOf("Events", "Calendars", "Alarms")
 
     private val viewModel by viewModels<CalendarViewModel>{
         object : androidx.lifecycle.ViewModelProvider.Factory {
@@ -109,6 +110,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             CalendarAlarmTheme {
                 var selectedTab by rememberSaveable { mutableIntStateOf(0) }
+                val alarms by viewModel.alarms.collectAsState()
 
                 Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
                     Column(modifier = Modifier.fillMaxSize().padding(innerPadding)) {
@@ -144,6 +146,10 @@ class MainActivity : ComponentActivity() {
                                 onSettingsChange = { updated ->
                                     viewModel.updateCalendar(updated)
                                 }
+                            )
+                            2 -> AlarmListScreen(
+                                alarms = alarms,
+                                calendars = viewModel.calendars
                             )
                         }
                     }

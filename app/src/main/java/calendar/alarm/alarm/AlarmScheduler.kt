@@ -13,33 +13,20 @@ class AlarmScheduler(private val context: Context) {
     fun scheduleAlarm(event: CalendarEvent, offsetMinutes: Int) {
         // Calculate trigger time (Event Start - Offset)
         val triggerTime = event.startTime - (offsetMinutes * 60 * 1000)
+        val requestCode = event.id.toString().hashCode()
 
-        // Skip if the alarm is in the past
+        // Skip (cancel) if the alarm is in the past
         if (triggerTime <= System.currentTimeMillis()) {
+            cancelAlarm(event)
             return
         }
 
-        val requestCode = (event.id.toString() + event.startTime.toString()).hashCode()
-
-        // Check if the alarm is already scheduled
-        val alreadyScheduled = PendingIntent.getBroadcast(
-            context,
-            requestCode,
-            Intent(context, EventAlarmReceiver::class.java),
-            PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE
-        ) != null
-        if (alreadyScheduled) {
-            return
-        }
-
-        // Create the intent for our BroadcastReceiver
+        // Create a PendingIntent. The request code must be unique.
         val intent = Intent(context, EventAlarmReceiver::class.java).apply {
             putExtra("eventId", event.id)
             putExtra("title", event.title)
             putExtra("startTime", event.startTime)
         }
-
-        // Create a PendingIntent. The request code must be unique (using event.id)
         val pendingIntent = PendingIntent.getBroadcast(
             context,
             requestCode,
@@ -55,17 +42,21 @@ class AlarmScheduler(private val context: Context) {
         )
     }
 
-    fun cancelAlarm(eventId: Long) {
+    fun cancelAlarm(event: CalendarEvent) {
+        val requestCode = event.id.toString().hashCode()
         val intent = Intent(context, EventAlarmReceiver::class.java)
 
         val pendingIntent = PendingIntent.getBroadcast(
             context,
-            eventId.toInt(),
+            requestCode,
             intent,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE
         )
 
         // Tell the system to remove the alarm
-        alarmManager.cancel(pendingIntent)
+        if (pendingIntent != null) {
+            alarmManager.cancel(pendingIntent)
+            pendingIntent.cancel()
+        }
     }
 }

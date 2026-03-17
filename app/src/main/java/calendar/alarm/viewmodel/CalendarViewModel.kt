@@ -45,12 +45,17 @@ class CalendarViewModel(
 
     private fun syncAlarmsWithDatabase(events: List<CalendarEvent>) {
         events.forEach { event ->
-            if (event.alarmEnabled) {
+            val windowEnd = System.currentTimeMillis() + (3 * 24 * 60 * 60 * 1000L) // 3 days from now
+            val parentCalendar = calendars.find { it.id == event.calendarId }
+            val isSyncEnabled = parentCalendar?.sync == true
+            if (isSyncEnabled && event.alarmEnabled && event.startTime < windowEnd) {
                 // Find the offset from the matching calendar
                 val cal = calendars.find { it.id == event.calendarId }
                 val offset = cal?.offset ?: 0
 
                 scheduler.scheduleAlarm(event, offset)
+            } else {
+                scheduler.cancelAlarm(event)
             }
         }
     }
@@ -79,7 +84,7 @@ class CalendarViewModel(
                 if (alarmEnabled) {
                     scheduler.scheduleAlarm(event, offset)
                 } else {
-                    scheduler.cancelAlarm(eventId)
+                    scheduler.cancelAlarm(event)
                 }
             }
 

@@ -100,13 +100,15 @@ class CalendarViewModel(
         viewModelScope.launch {
             repo.saveCalendarSetting(setting)
             calendars.replaceAll { if (it.id == setting.id) setting else it }
-        }
-        events.replaceAll { event ->
-            if (event.calendarId == setting.id) {
-                event.copy(calendarName = setting.nickname)
-            } else {
-                event
+
+            events.replaceAll { event ->
+                if (event.calendarId == setting.id) {
+                    event.copy(calendarName = setting.nickname)
+                } else {
+                    event
+                }
             }
+            syncAlarmsWithDatabase(events)
         }
     }
 
@@ -114,25 +116,11 @@ class CalendarViewModel(
         viewModelScope.launch {
             repo.saveEventSetting(eventId, alarmEnabled, offset, ringtone)
 
-            val event = events.find { it.id == eventId }
-
-            if (event != null) {
-                if (alarmEnabled) {
-                    val result = scheduler.scheduleAlarm(event, offset)
-                    when (result) {
-                        is SchedulerAction.Scheduled -> repo.insertScheduledAlarm(result.entity)
-                        is SchedulerAction.Cancelled -> repo.deleteScheduledAlarm(result.eventId)
-                        else -> {}
-                    }
-                } else {
-                    val eventId = scheduler.cancelAlarm(event)
-                    eventId?.let { repo.deleteScheduledAlarm(it) }
-                }
-            }
-
             events.replaceAll {
                 if (it.id == eventId) it.copy(alarmEnabled = alarmEnabled) else it
             }
+
+            syncAlarmsWithDatabase(events)
         }
     }
 }

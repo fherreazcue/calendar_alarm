@@ -14,6 +14,7 @@ import calendar.alarm.alarm.AlarmScheduler
 import calendar.alarm.alarm.SchedulerAction
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 
 class CalendarViewModel(
@@ -55,8 +56,9 @@ class CalendarViewModel(
 
     private suspend fun syncAlarmsWithDatabase(events: List<CalendarEvent>) {
         val windowEnd = System.currentTimeMillis() + (3 * 24 * 60 * 60 * 1000L) // 3 days from now
+        val currentAlarms = repo.observeScheduledAlarms().first()
+        val currentAlarmsIds = currentAlarms.map { it.eventId }.toMutableSet()
         events.forEach { event ->
-
             val parentCalendar = calendars.find { it.id == event.calendarId }
             val isSyncEnabled = parentCalendar?.sync == true
             if (isSyncEnabled && event.alarmEnabled && event.startTime < windowEnd) {
@@ -73,6 +75,23 @@ class CalendarViewModel(
             } else {
                 val eventId = scheduler.cancelAlarm(event)
                 eventId?.let { repo.deleteScheduledAlarm(it) }
+            }
+            currentAlarmsIds.remove(event.id)
+        }
+        currentAlarmsIds.forEach { orphanId ->
+            val alarm = currentAlarms.find { it.eventId == orphanId }
+            if (alarm != null) {
+                val orphanedEvent = CalendarEvent(
+                    orphanId,
+                    "Orphaned - ${alarm.title}",
+                    alarm.startTime,
+                    0,
+                    alarm.calendarId,
+                    "No longer maters",
+                    true
+                )
+                scheduler.cancelAlarm(orphanedEvent)
+                repo.deleteScheduledAlarm(orphanId)
             }
         }
     }

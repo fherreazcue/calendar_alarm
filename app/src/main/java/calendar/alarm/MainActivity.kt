@@ -14,6 +14,8 @@ import android.Manifest
 import android.app.AlarmManager
 import android.content.pm.PackageManager
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Column
 import androidx.core.content.ContextCompat
@@ -30,6 +32,7 @@ import calendar.alarm.calendar.CalendarRepository
 import calendar.alarm.alarm.AlarmScheduler
 import calendar.alarm.ui.screens.EventListScreen
 import calendar.alarm.ui.screens.CalendarListScreen
+import calendar.alarm.calendar.CalendarObserver
 
 class MainActivity : ComponentActivity() {
     private val tabs = listOf("Events", "Calendars")
@@ -57,6 +60,8 @@ class MainActivity : ComponentActivity() {
             viewModel.loadCalendarsAndEvents()
         }
     }
+
+    private lateinit var calendarObserver: CalendarObserver
 
     private fun checkSpecialPermissions() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
@@ -145,6 +150,16 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+
+        // Trigger load/sync on calendar event changes
+        calendarObserver = CalendarObserver(Handler(Looper.getMainLooper())) {
+            viewModel.loadCalendarsAndEvents()
+        }
+        contentResolver.registerContentObserver(
+            android.provider.CalendarContract.Events.CONTENT_URI,
+            true,
+            calendarObserver
+        )
     }
 
     override fun onResume() {
@@ -154,6 +169,11 @@ class MainActivity : ComponentActivity() {
             == PackageManager.PERMISSION_GRANTED) {
             viewModel.loadCalendarsAndEvents()
         }
+    }
+
+    override fun onDestroy() {
+        super.onDestroy()
+        contentResolver.unregisterContentObserver(calendarObserver)
     }
 }
 

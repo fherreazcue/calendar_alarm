@@ -15,6 +15,7 @@ class CalendarViewModel(
     private val repo: CalendarRepository,
     private val scheduler: AlarmScheduler,
 ) : ViewModel() {
+    private var isSyncing = false
 
     var calendars = mutableStateListOf<CalendarSettings>()
         private set
@@ -23,15 +24,22 @@ class CalendarViewModel(
         private set
 
     fun loadCalendarsAndEvents() {
+        if (isSyncing) return
         viewModelScope.launch {
-            val stored = repo.getStoredCalendars().map { it.toCalendarSettings() }
-            calendars.clear()
-            calendars.addAll(repo.getCalendars(existingCalendars = stored))
+            try {
+                isSyncing = true
+                kotlinx.coroutines.delay(500)
+                val stored = repo.getStoredCalendars().map { it.toCalendarSettings() }
+                calendars.clear()
+                calendars.addAll(repo.getCalendars(existingCalendars = stored))
 
-            events.clear()
-            events.addAll(repo.getEvents(existingCalendars = stored))
+                events.clear()
+                events.addAll(repo.getEvents(existingCalendars = stored))
 
-            syncAlarmsWithDatabase(events)
+                syncAlarmsWithDatabase(events)
+            } finally {
+                isSyncing = false
+            }
         }
     }
 

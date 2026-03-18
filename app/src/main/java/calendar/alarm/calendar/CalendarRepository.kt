@@ -1,5 +1,6 @@
 package calendar.alarm.calendar
 
+import android.content.ContentUris
 import android.content.Context
 import android.provider.CalendarContract
 import kotlinx.coroutines.flow.first
@@ -74,8 +75,7 @@ class CalendarRepository(private val context: Context) {
             arrayOf(CalendarContract.Calendars._ID, CalendarContract.Calendars.CALENDAR_DISPLAY_NAME),
             null, null, null
         )
-
-        // Combine with stored calendars
+        // Combine with stored calendars to persist saved settings
         val calendarMap = mutableMapOf<Long, String>()
         calendarCursor?.use {
             val idIdx = it.getColumnIndex(CalendarContract.Calendars._ID)
@@ -85,34 +85,38 @@ class CalendarRepository(private val context: Context) {
             }
         }
 
-        // Query upcoming events
-        val projection = arrayOf(
-            CalendarContract.Events._ID,
-            CalendarContract.Events.TITLE,
-            CalendarContract.Events.DTSTART,
-            CalendarContract.Events.DTEND,
-            CalendarContract.Events.CALENDAR_ID
-        )
-        val now = System.currentTimeMillis()
-        val selection = "${CalendarContract.Events.DTSTART} >= ?"
-        val selectionArgs = arrayOf(now.toString())
-        val eventCursor = context.contentResolver.query(
-            CalendarContract.Events.CONTENT_URI,
-            projection,
-            selection,
-            selectionArgs,
-            CalendarContract.Events.DTSTART + " ASC"
-        )
-
         // Start from empty list
         val events = mutableListOf<CalendarEvent>()
+
+        // Query upcoming events
+        // Only use event instances from now until 14 days from now
+        val now = System.currentTimeMillis()
+        val until = now + 14 * (24 * 60 * 60 * 1000L)
+        val builder = CalendarContract.Instances.CONTENT_URI.buildUpon()
+        ContentUris.appendId(builder, now)
+        ContentUris.appendId(builder, until)
+        val uri = builder.build()
+        val projection = arrayOf(
+            CalendarContract.Instances._ID,
+            CalendarContract.Instances.TITLE,
+            CalendarContract.Instances.BEGIN,
+            CalendarContract.Instances.END,
+            CalendarContract.Instances.CALENDAR_ID,
+        )
+        val eventCursor = context.contentResolver.query(
+            uri,
+            projection,
+            "${CalendarContract.Instances.BEGIN} >= ?",
+            arrayOf(now.toString()),
+            CalendarContract.Instances.BEGIN + " ASC"
+        )
         // Add upcoming events to list
         eventCursor?.use {
-            val idIdx = it.getColumnIndex(CalendarContract.Events._ID)
-            val titleIdx = it.getColumnIndex(CalendarContract.Events.TITLE)
-            val startIdx = it.getColumnIndex(CalendarContract.Events.DTSTART)
-            val endIdx = it.getColumnIndex(CalendarContract.Events.DTEND)
-            val calIdIdx = it.getColumnIndex(CalendarContract.Events.CALENDAR_ID)
+            val idIdx = it.getColumnIndex(CalendarContract.Instances._ID)
+            val titleIdx = it.getColumnIndex(CalendarContract.Instances.TITLE)
+            val startIdx = it.getColumnIndex(CalendarContract.Instances.BEGIN)
+            val endIdx = it.getColumnIndex(CalendarContract.Instances.END)
+            val calIdIdx = it.getColumnIndex(CalendarContract.Instances.CALENDAR_ID)
             while (it.moveToNext()) {
                 val calId = it.getLong(calIdIdx)
                 val eventId = it.getLong(idIdx)

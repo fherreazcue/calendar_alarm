@@ -8,4 +8,5 @@ data class CalendarEvent(
     val calendarId: Long,
     val calendarName: String,
     val alarmEnabled: Boolean,
+    val ringtone: String = "default",
 )

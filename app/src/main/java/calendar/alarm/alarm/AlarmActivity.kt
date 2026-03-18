@@ -15,6 +15,7 @@ import kotlinx.coroutines.launch
 import calendar.alarm.calendar.CalendarRepository
 import calendar.alarm.calendar.CalendarEvent
 import calendar.alarm.ui.screens.AlarmActivityScreen
+import androidx.core.net.toUri
 
 class AlarmActivity : ComponentActivity() {
     private var mediaPlayer: android.media.MediaPlayer? = null
@@ -27,7 +28,10 @@ class AlarmActivity : ComponentActivity() {
         val keyguardManager = getSystemService(Context.KEYGUARD_SERVICE) as KeyguardManager
         keyguardManager.requestDismissKeyguard(this, null)
         // --- Loop the Alarm Sound ---
-        val alarmUri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
+        val ringtone = intent.getStringExtra("ringtone")
+        val alarmUri = if (ringtone == "default" || ringtone == null || ringtone.isEmpty()){
+            RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
+        } else{ ringtone.toUri() }
         mediaPlayer = android.media.MediaPlayer().apply {
             setDataSource(this@AlarmActivity, alarmUri)
             setAudioAttributes(
@@ -73,6 +77,8 @@ class AlarmActivity : ComponentActivity() {
     fun snooze(notificationId: Int, minutes: Int){
         val snoozeCount = intent.getIntExtra("snoozeCount", 0)
         val origEventID = intent.getLongExtra("eventID", -1)
+        val title = intent.getStringExtra("title") ?: "Alarm"
+        val ringtone = intent.getStringExtra("ringtone") ?: "default"
         val snoozeTriggerTime = System.currentTimeMillis() + (minutes * 60 * 1000)
         val snoozeId = if (origEventID > 0) -origEventID else origEventID - 100
         val repo = CalendarRepository(applicationContext)
@@ -85,6 +91,7 @@ class AlarmActivity : ComponentActivity() {
             calendarId = -42,
             calendarName = "Snooze",
             alarmEnabled = true,
+            ringtone = ringtone
         )
         lifecycleScope.launch {
             repo.saveEventSetting(
@@ -96,7 +103,7 @@ class AlarmActivity : ComponentActivity() {
                 calendarName = snoozeEvent.calendarName,
                 alarmEnabled = snoozeEvent.alarmEnabled,
                 alarmOffset = 0,
-                ringtone = "default",
+                ringtone = snoozeEvent.ringtone,
             )
             val result = scheduler.scheduleAlarm(snoozeEvent,0, snoozeCount + 1)
             when (result) {

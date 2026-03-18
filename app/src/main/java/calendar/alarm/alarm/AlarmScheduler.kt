@@ -35,6 +35,7 @@ class AlarmScheduler(private val context: Context) {
         // Create a PendingIntent. The request code must be unique.
         val intent = Intent(context, EventAlarmReceiver::class.java).apply {
             putExtra("eventId", event.id)
+            putExtra("ringtone", event.ringtone)
             putExtra("title", event.title)
             putExtra("startTime", event.startTime)
             putExtra("offset", offsetMinutes)

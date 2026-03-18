@@ -121,6 +121,7 @@ class CalendarRepository(private val context: Context) {
                 val calId = it.getLong(calIdIdx)
                 val eventId = it.getLong(idIdx)
                 val calName = existingMap[calId]?.nickname ?: calendarMap[calId] ?: "Unknown"
+                val calRingtone = existingMap[calId]?.ringtone ?: "default"
                 val stored = storedEvents[eventId]
                 events.add(
                     CalendarEvent(
@@ -131,6 +132,7 @@ class CalendarRepository(private val context: Context) {
                         calendarId = calId,
                         calendarName = calName,
                         alarmEnabled = stored?.alarmEnabled ?: true,
+                        ringtone = stored?.ringtone ?: calRingtone,
                     )
                 )
             }
@@ -152,6 +154,7 @@ class CalendarRepository(private val context: Context) {
                     calendarId = event.calendarId,
                     calendarName = event.calendarName,
                     alarmEnabled = event.alarmEnabled,
+                    ringtone = event.ringtone,
                 )
             )
         }

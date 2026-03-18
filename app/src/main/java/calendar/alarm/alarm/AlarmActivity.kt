@@ -34,17 +34,7 @@ class AlarmActivity : ComponentActivity() {
             MaterialTheme {
                 AlarmActivityScreen(
                     title = title,
-                    onDismiss = {
-                        // Stop sound
-                        ringtone?.stop()
-                        // Dismiss notification
-                        if (notificationId != -1) {
-                            val notificationManager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-                            notificationManager.cancel(notificationId)
-                        }
-                        // Close the alarm screen
-                        finishAndRemoveTask()
-                    }
+                    onDismiss = { dismissAlarm(notificationId) },
                 )
             }
         }
@@ -53,5 +43,17 @@ class AlarmActivity : ComponentActivity() {
     override fun onDestroy() {
         ringtone?.stop()
         super.onDestroy()
+    }
+
+    fun dismissAlarm(notificationId: Int) {
+        // Stop sound
+        ringtone?.stop()
+        // Dismiss notification
+        if (notificationId != -1) {
+            val notificationManager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+            notificationManager.cancel(notificationId)
+        }
+        // Close the alarm screen
+        finishAndRemoveTask()
     }
 }

@@ -16,6 +16,7 @@ class EventAlarmReceiver : BroadcastReceiver() {
         val startTime = intent.getLongExtra("startTime", 0)
         val title = intent.getStringExtra("title") ?: "Calendar event"
         val offsetMinutes = intent.getIntExtra("offset", 5)
+        val snoozeCount = intent.getIntExtra("snoozeCount", 0)
 
         val notificationId = (eventId.toString() + startTime.toString()).hashCode()
         val notificationManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
@@ -38,6 +39,7 @@ class EventAlarmReceiver : BroadcastReceiver() {
             putExtra("eventId", eventId)
             putExtra("notificationId", notificationId)
             putExtra("offset", offsetMinutes)
+            putExtra("snoozeCount", snoozeCount)
         }
 
         val fullScreenPendingIntent = PendingIntent.getActivity(

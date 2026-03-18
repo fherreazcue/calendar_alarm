@@ -17,7 +17,7 @@ import calendar.alarm.calendar.CalendarEvent
 import calendar.alarm.ui.screens.AlarmActivityScreen
 
 class AlarmActivity : ComponentActivity() {
-    private var ringtone: Ringtone? = null
+    private var mediaPlayer: android.media.MediaPlayer? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -26,10 +26,20 @@ class AlarmActivity : ComponentActivity() {
         setTurnScreenOn(true)
         val keyguardManager = getSystemService(Context.KEYGUARD_SERVICE) as KeyguardManager
         keyguardManager.requestDismissKeyguard(this, null)
-        // Play Sound
+        // --- Loop the Alarm Sound ---
         val alarmUri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
-        ringtone = RingtoneManager.getRingtone(this, alarmUri)
-        ringtone?.play()
+        mediaPlayer = android.media.MediaPlayer().apply {
+            setDataSource(this@AlarmActivity, alarmUri)
+            setAudioAttributes(
+                android.media.AudioAttributes.Builder()
+                    .setUsage(android.media.AudioAttributes.USAGE_ALARM)
+                    .setContentType(android.media.AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                    .build()
+            )
+            isLooping = true
+            prepare()
+            start()
+        }
 
         val title = intent.getStringExtra("title") ?: "Alarm"
         val notificationId = intent.getIntExtra("notificationId", -1)
@@ -83,13 +93,21 @@ class AlarmActivity : ComponentActivity() {
     }
 
     override fun onDestroy() {
-        ringtone?.stop()
+        mediaPlayer?.let {
+            if (it.isPlaying) it.stop()
+            it.release()
+        }
+        mediaPlayer = null
         super.onDestroy()
     }
 
     fun dismissAlarm(notificationId: Int) {
         // Stop sound
-        ringtone?.stop()
+        mediaPlayer?.let {
+            if (it.isPlaying) it.stop()
+            it.release()
+        }
+        mediaPlayer = null
         // Dismiss notification
         if (notificationId != -1) {
             val notificationManager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager

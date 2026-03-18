@@ -29,12 +29,17 @@ class AlarmActivity : ComponentActivity() {
 
         val title = intent.getStringExtra("title") ?: "Alarm"
         val notificationId = intent.getIntExtra("notificationId", -1)
+        val offset = intent.getIntExtra("offset", 5)
 
         setContent {
             MaterialTheme {
                 AlarmActivityScreen(
                     title = title,
                     onDismiss = { dismissAlarm(notificationId) },
+                    initialOffset = offset,
+                    onSnooze = { snoozeOffset ->
+                        dismissAlarm(notificationId)
+                    }
                 )
             }
         }

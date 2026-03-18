@@ -1,52 +1,110 @@
 package calendar.alarm.ui.screens
 
 import androidx.compose.foundation.layout.*
-import androidx.compose.material3.Button
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlin.math.max
 
 @Composable
 fun AlarmActivityScreen(
     title: String,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    initialOffset: Int,
+    onSnooze: (snoozeOffset: Int) -> Unit,
 ) {
-    // Wrap in Surface to ensure background matches your app theme
+    var snoozeMinutes by remember { mutableIntStateOf(max(1, initialOffset)) }
+
     Surface(
         modifier = Modifier.fillMaxSize(),
         color = MaterialTheme.colorScheme.background
     ) {
-        Column(
-            modifier = Modifier.fillMaxSize(),
-            verticalArrangement = Arrangement.Center,
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Text(
-                text = "ALARM",
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.primary
-            )
-            Spacer(modifier = Modifier.height(8.dp))
-            Text(
-                text = title,
-                fontSize = 28.sp,
-                fontWeight = FontWeight.Bold,
-                style = MaterialTheme.typography.headlineMedium
-            )
-            Spacer(modifier = Modifier.height(40.dp))
-            Button(
-                onClick = onDismiss,
-                modifier = Modifier
-                    .fillMaxWidth(0.6f)
-                    .height(56.dp)
+        Box(modifier = Modifier.fillMaxSize().padding(24.dp)) {
+            Column(
+                modifier = Modifier.align(Alignment.Center),
+                horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Text("Dismiss", fontSize = 18.sp)
+                //App Info
+                Spacer(modifier = Modifier.weight(1f))
+                Text(
+                    text = "--- Calendar Alarm ---",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.primary,
+                    letterSpacing = 4.sp
+                )
+
+                // Alarm Info
+                Spacer(modifier = Modifier.weight(1f))
+                Text(
+                    text = title,
+                    fontSize = 32.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    lineHeight = 38.sp,
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                )
+                Spacer(modifier = Modifier.height(48.dp))
+
+                // Dismiss button
+                Button(
+                    onClick = onDismiss,
+                    modifier = Modifier
+                        .fillMaxWidth(0.8f)
+                        .height(80.dp),
+                    shape = MaterialTheme.shapes.large,
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.primaryContainer,
+                        contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                    )
+                ) {
+                    Text("Dismiss", fontSize = 24.sp, fontWeight = FontWeight.Bold)
+                }
+
+                // Snooze buttons
+                Spacer(modifier = Modifier.weight(2f))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceEvenly
+                ) {
+                    // Decrease snooze button
+                    FilledTonalButton(
+                        onClick = { snoozeMinutes = max(1, snoozeMinutes - 5) },
+                        modifier = Modifier.size(60.dp),
+                        contentPadding = PaddingValues(0.dp)
+                    ) {
+                        Text("-5", fontSize = 18.sp)
+                    }
+
+                    // Snooze button
+                    Button(
+                        onClick = { onSnooze(snoozeMinutes) },
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(60.dp)
+                            .padding(horizontal = 16.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = MaterialTheme.colorScheme.secondary
+                        )
+                    ) {
+                        Text("Snooze $snoozeMinutes min", fontSize = 18.sp)
+                    }
+
+                    // Increase snooze button
+                    FilledTonalButton(
+                        onClick = { snoozeMinutes += 5 },
+                        modifier = Modifier.size(60.dp),
+                        contentPadding = PaddingValues(0.dp)
+                    ) {
+                        Text("+5", fontSize = 18.sp)
+                    }
+                }
+                Spacer(modifier = Modifier.weight(1f))
             }
         }
     }

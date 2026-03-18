@@ -37,6 +37,7 @@ class AlarmScheduler(private val context: Context) {
             putExtra("eventId", event.id)
             putExtra("title", event.title)
             putExtra("startTime", event.startTime)
+            putExtra("offset", offsetMinutes)
         }
         val pendingIntent = PendingIntent.getBroadcast(
             context,

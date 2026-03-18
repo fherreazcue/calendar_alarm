@@ -14,4 +14,5 @@ data class EventSettingsEntity(
     val alarmEnabled: Boolean = true,
     val alarmOffset: Int = 0,
     val ringtone: String = "default",
+    val snoozeCount: Int = 0,
 )

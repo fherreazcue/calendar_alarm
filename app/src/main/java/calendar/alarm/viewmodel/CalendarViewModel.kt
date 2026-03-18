@@ -115,7 +115,7 @@ class CalendarViewModel(
         }
     }
 
-    fun updateEvent(eventId: Long, calendarId: Long, alarmEnabled: Boolean, offset: Int, ringtone: String) {
+    fun updateEvent(eventId: Long, calendarId: Long, alarmEnabled: Boolean, offset: Int, ringtone: String, snoozeCount: Int) {
         viewModelScope.launch {
             repo.saveEventSetting(
                 eventId = eventId,
@@ -123,6 +123,7 @@ class CalendarViewModel(
                 alarmEnabled = alarmEnabled,
                 alarmOffset = offset,
                 ringtone = ringtone,
+                snoozeCount = snoozeCount,
                 )
 
             events.replaceAll {

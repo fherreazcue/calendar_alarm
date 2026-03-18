@@ -9,4 +9,5 @@ data class CalendarEvent(
     val calendarName: String,
     val alarmEnabled: Boolean,
     val ringtone: String = "default",
+    val snoozeCount: Int = 0,
 )

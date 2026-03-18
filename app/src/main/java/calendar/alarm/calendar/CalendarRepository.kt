@@ -40,6 +40,7 @@ class CalendarRepository(private val context: Context) {
         alarmEnabled: Boolean,
         alarmOffset: Int,
         ringtone: String = "default",
+        snoozeCount: Int = 0,
     ) {
         dao.insertEvent(
             EventSettingsEntity(
@@ -51,7 +52,8 @@ class CalendarRepository(private val context: Context) {
                 calendarName = calendarName,
                 alarmEnabled = alarmEnabled,
                 alarmOffset = alarmOffset,
-                ringtone = ringtone
+                ringtone = ringtone,
+                snoozeCount = snoozeCount,
             )
         )
     }
@@ -155,6 +157,7 @@ class CalendarRepository(private val context: Context) {
                     calendarName = event.calendarName,
                     alarmEnabled = event.alarmEnabled,
                     ringtone = event.ringtone,
+                    snoozeCount = event.snoozeCount,
                 )
             )
         }

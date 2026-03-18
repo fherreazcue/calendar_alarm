@@ -55,7 +55,7 @@ class AlarmActivity : ComponentActivity() {
                     title = title,
                     onDismiss = { dismissAlarm(notificationId) },
                     initialOffset = offset,
-                    onSnooze = { snoozeOffset -> snooze(notificationId, snoozeOffset) }
+                    onSnooze = { snoozeOffset -> snooze(notificationId, snoozeOffset,true) }
                 )
             }
         }
@@ -74,8 +74,8 @@ class AlarmActivity : ComponentActivity() {
         }, 2 * 60 * 1000 + 100)
     }
 
-    fun snooze(notificationId: Int, minutes: Int){
-        val snoozeCount = intent.getIntExtra("snoozeCount", 0)
+    fun snooze(notificationId: Int, minutes: Int, resetSnoozeCount: Boolean = false){
+        val snoozeCount = if (resetSnoozeCount){0}else{intent.getIntExtra("snoozeCount", 0)}
         val origEventID = intent.getLongExtra("eventID", -1)
         val title = intent.getStringExtra("title") ?: "Alarm"
         val ringtone = intent.getStringExtra("ringtone") ?: "default"
@@ -91,7 +91,8 @@ class AlarmActivity : ComponentActivity() {
             calendarId = -42,
             calendarName = "Snooze",
             alarmEnabled = true,
-            ringtone = ringtone
+            ringtone = ringtone,
+            snoozeCount = snoozeCount + 1,
         )
         lifecycleScope.launch {
             repo.saveEventSetting(
@@ -104,8 +105,9 @@ class AlarmActivity : ComponentActivity() {
                 alarmEnabled = snoozeEvent.alarmEnabled,
                 alarmOffset = 0,
                 ringtone = snoozeEvent.ringtone,
+                snoozeCount = snoozeEvent.snoozeCount,
             )
-            val result = scheduler.scheduleAlarm(snoozeEvent,0, snoozeCount + 1)
+            val result = scheduler.scheduleAlarm(snoozeEvent,0)
             when (result) {
                 is SchedulerAction.Scheduled -> repo.insertScheduledAlarm(result.entity)
                 is SchedulerAction.Cancelled -> repo.deleteScheduledAlarm(result.eventId)

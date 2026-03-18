@@ -17,7 +17,7 @@ sealed class SchedulerAction {
 class AlarmScheduler(private val context: Context) {
     private val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
 
-    fun scheduleAlarm(event: CalendarEvent, offsetMinutes: Int, snoozeCount: Int = 0): SchedulerAction? {
+    fun scheduleAlarm(event: CalendarEvent, offsetMinutes: Int): SchedulerAction? {
         // Calculate trigger time (Event Start - Offset)
         val triggerTime = event.startTime - (offsetMinutes * 60 * 1000)
         val requestCode = event.id.toString().hashCode()
@@ -39,7 +39,7 @@ class AlarmScheduler(private val context: Context) {
             putExtra("title", event.title)
             putExtra("startTime", event.startTime)
             putExtra("offset", offsetMinutes)
-            putExtra("snoozeCount", snoozeCount)
+            putExtra("snoozeCount", event.snoozeCount)
         }
         val pendingIntent = PendingIntent.getBroadcast(
             context,

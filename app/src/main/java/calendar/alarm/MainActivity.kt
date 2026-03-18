@@ -138,7 +138,8 @@ class MainActivity : ComponentActivity() {
                                         cal?.id ?: 0,
                                         enabled,
                                         cal?.offset ?: 5,
-                                        cal?.ringtone ?: "default"
+                                        cal?.ringtone ?: "default",
+                                        ev?.snoozeCount ?: 0
                                     )
                                 }
                             )
@@ -159,7 +160,8 @@ class MainActivity : ComponentActivity() {
                                         cal?.id ?: 0,
                                         false,
                                         cal?.offset ?: 5,
-                                        cal?.ringtone ?: "default"
+                                        cal?.ringtone ?: "default",
+                                        ev?.snoozeCount ?: 0,
                                     )
                                 }
                             )

@@ -72,13 +72,21 @@ fun AlarmActivityScreen(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceEvenly
                 ) {
-                    // Decrease snooze button
+                    // Decrease snooze buttons
                     FilledTonalButton(
                         onClick = { snoozeMinutes = max(1, snoozeMinutes - 5) },
-                        modifier = Modifier.size(60.dp),
+                        modifier = Modifier.size(50.dp),
                         contentPadding = PaddingValues(0.dp)
                     ) {
                         Text("-5", fontSize = 18.sp)
+                    }
+                    Spacer(modifier = Modifier.size(4.dp))
+                    FilledTonalButton(
+                        onClick = { snoozeMinutes -= 1 },
+                        modifier = Modifier.size(30.dp),
+                        contentPadding = PaddingValues(0.dp)
+                    ) {
+                        Text("-1", fontSize = 12.sp)
                     }
 
                     // Snooze button
@@ -87,18 +95,29 @@ fun AlarmActivityScreen(
                         modifier = Modifier
                             .weight(1f)
                             .height(60.dp)
-                            .padding(horizontal = 16.dp),
+                            .padding(horizontal = 8.dp),
                         colors = ButtonDefaults.buttonColors(
                             containerColor = MaterialTheme.colorScheme.secondary
                         )
                     ) {
-                        Text("Snooze $snoozeMinutes min", fontSize = 18.sp)
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text("Snooze", fontSize = 18.sp)
+                            Text("$snoozeMinutes min", fontSize = 12.sp)
+                        }
                     }
 
-                    // Increase snooze button
+                    // Increase snooze buttons
+                    FilledTonalButton(
+                        onClick = { snoozeMinutes += 1 },
+                        modifier = Modifier.size(30.dp),
+                        contentPadding = PaddingValues(0.dp)
+                    ) {
+                        Text("+1", fontSize = 12.sp)
+                    }
+                    Spacer(modifier = Modifier.size(4.dp))
                     FilledTonalButton(
                         onClick = { snoozeMinutes += 5 },
-                        modifier = Modifier.size(60.dp),
+                        modifier = Modifier.size(50.dp),
                         contentPadding = PaddingValues(0.dp)
                     ) {
                         Text("+5", fontSize = 18.sp)

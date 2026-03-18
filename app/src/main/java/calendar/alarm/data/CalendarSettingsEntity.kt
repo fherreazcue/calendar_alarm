@@ -13,5 +13,5 @@ data class CalendarSettingsEntity(
     val nickname: String = "",
     val colorHex: String = "#11aaccee",
     val ringtone: String = "default",
-    val offset: Int = 5
+    val offset: Int = 0
 )

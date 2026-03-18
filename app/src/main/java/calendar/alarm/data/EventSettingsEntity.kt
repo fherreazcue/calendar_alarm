@@ -6,8 +6,12 @@ import androidx.room.PrimaryKey
 @Entity(tableName = "event_settings")
 data class EventSettingsEntity(
     @PrimaryKey val eventId: Long,
+    val eventTitle: String,
+    val eventStartTime: Long,
+    val eventEndTime: Long,
     val calendarId: Long,
+    val calendarName: String,
     val alarmEnabled: Boolean = true,
-    val alarmOffset: Int = 5,
-    val ringtone: String = "default"
+    val alarmOffset: Int = 0,
+    val ringtone: String = "default",
 )

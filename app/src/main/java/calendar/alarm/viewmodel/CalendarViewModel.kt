@@ -4,6 +4,10 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.stateIn
 
 import calendar.alarm.calendar.CalendarEvent
 import calendar.alarm.calendar.CalendarSettings
@@ -12,10 +16,6 @@ import calendar.alarm.data.CalendarSettingsEntity
 import calendar.alarm.data.ScheduledAlarmEntity
 import calendar.alarm.alarm.AlarmScheduler
 import calendar.alarm.alarm.SchedulerAction
-import kotlinx.coroutines.flow.SharingStarted
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.stateIn
 
 class CalendarViewModel(
     private val repo: CalendarRepository,
@@ -60,7 +60,7 @@ class CalendarViewModel(
         val currentAlarmsIds = currentAlarms.map { it.eventId }.toMutableSet()
         events.forEach { event ->
             val parentCalendar = calendars.find { it.id == event.calendarId }
-            val isSyncEnabled = parentCalendar?.sync == true
+            val isSyncEnabled = parentCalendar?.sync == true || event.calendarId == -42L
             if (isSyncEnabled && event.alarmEnabled && event.startTime < windowEnd) {
                 // Find the offset from the matching calendar
                 val cal = calendars.find { it.id == event.calendarId }
@@ -81,6 +81,9 @@ class CalendarViewModel(
         currentAlarmsIds.forEach { orphanId ->
             val alarm = currentAlarms.find { it.eventId == orphanId }
             if (alarm != null) {
+                if (alarm.calendarId == -42L && alarm.triggerTime > System.currentTimeMillis()) {
+                    return@forEach
+                }
                 val orphanedEvent = CalendarEvent(
                     orphanId,
                     "Orphaned - ${alarm.title}",
@@ -112,9 +115,15 @@ class CalendarViewModel(
         }
     }
 
-    fun updateEvent(eventId: Long, alarmEnabled: Boolean, offset: Int, ringtone: String) {
+    fun updateEvent(eventId: Long, calendarId: Long, alarmEnabled: Boolean, offset: Int, ringtone: String) {
         viewModelScope.launch {
-            repo.saveEventSetting(eventId, alarmEnabled, offset, ringtone)
+            repo.saveEventSetting(
+                eventId = eventId,
+                calendarId = calendarId,
+                alarmEnabled = alarmEnabled,
+                alarmOffset = offset,
+                ringtone = ringtone,
+                )
 
             events.replaceAll {
                 if (it.id == eventId) it.copy(alarmEnabled = alarmEnabled) else it

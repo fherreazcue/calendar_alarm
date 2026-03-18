@@ -8,8 +8,6 @@ import calendar.alarm.data.CalendarSettingsEntity
 import calendar.alarm.data.EventSettingsEntity
 import calendar.alarm.data.ScheduledAlarmEntity
 import calendar.alarm.data.DatabaseProvider
-import kotlinx.coroutines.flow.StateFlow
-
 
 class CalendarRepository(private val context: Context) {
 
@@ -31,13 +29,27 @@ class CalendarRepository(private val context: Context) {
         )
     }
 
-    suspend fun saveEventSetting(eventId: Long, alarmEnabled: Boolean, offset: Int, ringtone: String) {
+    suspend fun saveEventSetting(
+        eventId: Long,
+        eventTitle: String = "Event",
+        eventStartTime: Long = 0L,
+        eventEndTime: Long = 0L,
+        calendarId: Long,
+        calendarName: String = "Unknown",
+        alarmEnabled: Boolean,
+        alarmOffset: Int,
+        ringtone: String = "default",
+    ) {
         dao.insertEvent(
             EventSettingsEntity(
                 eventId = eventId,
-                calendarId = 0, // optional: you can store the calendarId if needed
+                eventTitle = eventTitle,
+                eventStartTime = eventStartTime,
+                eventEndTime = eventEndTime,
+                calendarId = calendarId,
+                calendarName = calendarName,
                 alarmEnabled = alarmEnabled,
-                alarmOffset = offset,
+                alarmOffset = alarmOffset,
                 ringtone = ringtone
             )
         )
@@ -54,7 +66,7 @@ class CalendarRepository(private val context: Context) {
     suspend fun getEvents(existingCalendars: List<CalendarSettings>): List<CalendarEvent> {
         // Fetch stored settings
         val existingMap = existingCalendars.associateBy { it.id }
-        val storedEvents = dao.getAllEvents().first().associateBy { it.eventId }
+        val storedEvents = getStoredEvents().associateBy { it.eventId }
 
         // Query System Calendars
         val calendarCursor = context.contentResolver.query(
@@ -81,11 +93,9 @@ class CalendarRepository(private val context: Context) {
             CalendarContract.Events.DTEND,
             CalendarContract.Events.CALENDAR_ID
         )
-
         val now = System.currentTimeMillis()
         val selection = "${CalendarContract.Events.DTSTART} >= ?"
         val selectionArgs = arrayOf(now.toString())
-
         val eventCursor = context.contentResolver.query(
             CalendarContract.Events.CONTENT_URI,
             projection,
@@ -94,20 +104,20 @@ class CalendarRepository(private val context: Context) {
             CalendarContract.Events.DTSTART + " ASC"
         )
 
+        // Start from empty list
         val events = mutableListOf<CalendarEvent>()
+        // Add upcoming events to list
         eventCursor?.use {
             val idIdx = it.getColumnIndex(CalendarContract.Events._ID)
             val titleIdx = it.getColumnIndex(CalendarContract.Events.TITLE)
             val startIdx = it.getColumnIndex(CalendarContract.Events.DTSTART)
             val endIdx = it.getColumnIndex(CalendarContract.Events.DTEND)
             val calIdIdx = it.getColumnIndex(CalendarContract.Events.CALENDAR_ID)
-
             while (it.moveToNext()) {
                 val calId = it.getLong(calIdIdx)
                 val eventId = it.getLong(idIdx)
                 val calName = existingMap[calId]?.nickname ?: calendarMap[calId] ?: "Unknown"
                 val stored = storedEvents[eventId]
-
                 events.add(
                     CalendarEvent(
                         id = eventId,
@@ -120,6 +130,26 @@ class CalendarRepository(private val context: Context) {
                     )
                 )
             }
+        }
+
+        // Find events for snoozed alarms
+        val snoozeEvents = storedEvents.filter {
+            it.value.calendarId == -42L
+            && it.value.eventStartTime > now
+        }
+        // Add snoozed events to list
+        snoozeEvents.forEach { (eventId, event) ->
+            events.add(
+                CalendarEvent(
+                    id = eventId,
+                    title = event.eventTitle,
+                    startTime = event.eventStartTime,
+                    endTime = event.eventEndTime,
+                    calendarId = event.calendarId,
+                    calendarName = event.calendarName,
+                    alarmEnabled = event.alarmEnabled,
+                )
+            )
         }
 
         return events

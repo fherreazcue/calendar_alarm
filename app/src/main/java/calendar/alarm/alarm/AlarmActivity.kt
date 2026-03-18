@@ -9,7 +9,11 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.material3.MaterialTheme
 import android.app.NotificationManager
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.launch
 
+import calendar.alarm.calendar.CalendarRepository
+import calendar.alarm.calendar.CalendarEvent
 import calendar.alarm.ui.screens.AlarmActivityScreen
 
 class AlarmActivity : ComponentActivity() {
@@ -38,6 +42,39 @@ class AlarmActivity : ComponentActivity() {
                     onDismiss = { dismissAlarm(notificationId) },
                     initialOffset = offset,
                     onSnooze = { snoozeOffset ->
+                        val origEventID = intent.getLongExtra("eventID", -1)
+                        val snoozeTriggerTime = System.currentTimeMillis() + (snoozeOffset * 60 * 1000)
+                        val snoozeId = if (origEventID > 0) -origEventID else origEventID - 100
+                        val repo = CalendarRepository(applicationContext)
+                        val scheduler = AlarmScheduler(applicationContext)
+                        val snoozeEvent = CalendarEvent(
+                            id = snoozeId,
+                            title = "Snoozed - $title".replace("Snoozed - Snoozed - ", "Snoozed - "),
+                            startTime = snoozeTriggerTime,
+                            endTime = snoozeTriggerTime + (15 * 60 * 1000),
+                            calendarId = -42,
+                            calendarName = "Snooze",
+                            alarmEnabled = true,
+                        )
+                        lifecycleScope.launch {
+                            repo.saveEventSetting(
+                                eventId = snoozeEvent.id,
+                                eventTitle = snoozeEvent.title,
+                                eventStartTime = snoozeEvent.startTime,
+                                eventEndTime = snoozeEvent.endTime,
+                                calendarId = snoozeEvent.calendarId,
+                                calendarName = snoozeEvent.calendarName,
+                                alarmEnabled = snoozeEvent.alarmEnabled,
+                                alarmOffset = 0,
+                                ringtone = "default",
+                            )
+                            val result = scheduler.scheduleAlarm(snoozeEvent,0)
+                            when (result) {
+                                is SchedulerAction.Scheduled -> repo.insertScheduledAlarm(result.entity)
+                                is SchedulerAction.Cancelled -> repo.deleteScheduledAlarm(result.eventId)
+                                else -> {}
+                            }
+                        }
                         dismissAlarm(notificationId)
                     }
                 )

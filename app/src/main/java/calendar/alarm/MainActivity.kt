@@ -135,6 +135,7 @@ class MainActivity : ComponentActivity() {
                                     val cal = viewModel.calendars.find { it.id == ev?.calendarId }
                                     viewModel.updateEvent(
                                         eventId,
+                                        cal?.id ?: 0,
                                         enabled,
                                         cal?.offset ?: 5,
                                         cal?.ringtone ?: "default"
@@ -155,6 +156,7 @@ class MainActivity : ComponentActivity() {
                                     val cal = viewModel.calendars.find { it.id == ev?.calendarId }
                                     viewModel.updateEvent(
                                         alarm.eventId,
+                                        cal?.id ?: 0,
                                         false,
                                         cal?.offset ?: 5,
                                         cal?.ringtone ?: "default"

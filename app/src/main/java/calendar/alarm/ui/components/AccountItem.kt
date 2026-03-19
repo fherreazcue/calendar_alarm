@@ -35,7 +35,7 @@ import calendar.alarm.ui.components.AccountSettingsDialog
 fun AccountItem(
     accountName: String,
     accountCalendars: List<CalendarSettings>,
-    isExpanded: Boolean,
+    expansionState: Int,
     onToggleExpand: () -> Unit,
     onSettingsChange: (CalendarSettings) -> Unit
 ) {
@@ -103,7 +103,11 @@ fun AccountItem(
 
             Spacer(modifier = Modifier.width(8.dp))
 
-            val caret = if (isExpanded) "▼" else "▶"
+            val caret = when (expansionState) {
+                0 -> "▶"    // Closed: show nothing
+                1 -> "◢"    // Intermediate: show synced only
+                else -> "▼" // Open: show everything
+            }
             Text(
                 text = "$caret  $accountName",
                 maxLines = 1,

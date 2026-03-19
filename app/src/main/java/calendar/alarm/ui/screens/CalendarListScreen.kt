@@ -31,48 +31,57 @@ fun CalendarListScreen(
     val grouped = calendars.groupBy { it.accountName }
 
     // Collapsed state of calendar groups
-    val expandedMap = remember { mutableStateMapOf<String, Boolean>() }
+    val expandedMap = remember { mutableStateMapOf<String, Int>() }
     grouped.keys.forEach { account ->
-        if (!expandedMap.containsKey(account)) expandedMap[account] = false // default collapsed
-    }
-
-    // Master checkbox state per account
-    val masterStateMap = remember { mutableStateMapOf<String, ToggleableState>() }
-
-    grouped.keys.forEach { account ->
-        if (!masterStateMap.containsKey(account)) {
-            val allOn = grouped[account]?.all { it.sync } ?: true
-            val allOff = grouped[account]?.all { !it.sync } ?: true
-            masterStateMap[account] = when {
-                allOn -> ToggleableState.On
-                allOff -> ToggleableState.Off
-                else -> ToggleableState.Indeterminate
-            }
-        }
+        if (!expandedMap.containsKey(account)) expandedMap[account] = 1 // default intermediate
     }
 
     LazyColumn {
         grouped.entries.forEach { (account, accountCalendars) ->
+            val expansionState = expandedMap[account] ?: 1
+
             // Account header with master checkbox
             item(key = account) {
+                // Master checkbox state
+                val masterState = remember(accountCalendars) {
+                    val allOn = accountCalendars.all { it.sync }
+                    val allOff = accountCalendars.none { it.sync }
+                    when {
+                        allOn -> ToggleableState.On
+                        allOff -> ToggleableState.Off
+                        else -> ToggleableState.Indeterminate
+                    }
+                }
                 AccountItem(
                     accountName = account,
                     accountCalendars = accountCalendars,
-                    isExpanded = expandedMap[account] ?: false,
-                    onToggleExpand = { expandedMap[account] = !(expandedMap[account] ?: false) },
+                    expansionState = expansionState,
+                    onToggleExpand = {
+                        expandedMap[account] =
+                        if (masterState == ToggleableState.Indeterminate) {
+                            (expansionState + 1) % 3
+                        } else {
+                            if(expansionState < 2) 2 else 0
+                        }
+                    },
                     onSettingsChange = onSettingsChange
                 )
             }
 
-            // Only show children if expanded
-            if (expandedMap[account] == true) {
-                items(accountCalendars, key = { it.id }) { cal ->
-                    CalendarItem(
-                        calendar = cal,
-                        onSettingsChange = onSettingsChange,
-                    )
-                }
+            // Choose which account calendars to show
+            val visibleCalendars = when (expansionState) {
+                0 -> emptyList()                         // Closed: show nothing
+                1 -> accountCalendars.filter { it.sync } // Intermediate: show synced only
+                else -> accountCalendars                 // Open: show everything
             }
+            // Show selected children
+            items(visibleCalendars, key = { it.id }) { cal ->
+                CalendarItem(
+                    calendar = cal,
+                    onSettingsChange = onSettingsChange,
+                )
+            }
+
         }
 
         item { // Last volume with vertical gradient to darker color at top only

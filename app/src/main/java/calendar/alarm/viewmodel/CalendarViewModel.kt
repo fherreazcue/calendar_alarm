@@ -12,7 +12,7 @@ import kotlinx.coroutines.flow.stateIn
 import calendar.alarm.calendar.CalendarEvent
 import calendar.alarm.calendar.CalendarSettings
 import calendar.alarm.calendar.CalendarRepository
-import calendar.alarm.data.CalendarSettingsEntity
+import calendar.alarm.data.toCalendarSettings
 import calendar.alarm.data.ScheduledAlarmEntity
 import calendar.alarm.alarm.AlarmScheduler
 import calendar.alarm.alarm.SchedulerAction
@@ -139,17 +139,3 @@ class CalendarViewModel(
         }
     }
 }
-
-/** Helper to convert entity → CalendarSettings */
-private fun CalendarSettingsEntity.toCalendarSettings() = CalendarSettings(
-    id = this.calendarId,
-    calendarName = this.calendarName,
-    accountName = this.accountName,
-    accountType = this.accountType,
-    sync = this.sync,
-    nickname = this.nickname,
-    colorHex = this.colorHex,
-    ringtone = this.ringtone,
-    offset = this.offset,
-    allDayOffset = this.allDayOffset,
-)

@@ -10,6 +10,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Settings
@@ -60,10 +61,16 @@ fun CalendarItem(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier.weight(1f)
             ) {
+            val brush=Color(calendar.colorHex.toColorInt())
             Box(
                 modifier = Modifier
-                    .size(20.dp)
-                    .background(Color(calendar.colorHex.toColorInt()))
+                    .size(24.dp)
+                    .border(
+                        width = 1.dp,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        shape = androidx.compose.foundation.shape.CircleShape
+                    )
+                    .background(brush, shape = androidx.compose.foundation.shape.CircleShape)
                     .clickable { showColorPicker = true }
             )
 

@@ -9,6 +9,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Settings
@@ -86,8 +87,13 @@ fun AccountItem(
 
             Box(
                 modifier = Modifier
-                    .size(20.dp)
-                    .background(brush)
+                    .size(28.dp)
+                    .border(
+                        width = 1.dp,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        shape = androidx.compose.foundation.shape.CircleShape
+                    )
+                    .background(brush, shape = androidx.compose.foundation.shape.CircleShape)
                     .clickable { showColorPicker = true }
             )
 

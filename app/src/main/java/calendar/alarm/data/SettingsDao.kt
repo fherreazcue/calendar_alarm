@@ -16,6 +16,9 @@ interface SettingsDao {
     @Update
     suspend fun updateCalendar(setting: CalendarSettingsEntity)
 
+    @Query("DELETE FROM calendar_settings WHERE calendarId = :calendarId")
+    suspend fun deleteCalendar(calendarId: Long)
+
     // Event settings
     @Query("SELECT * FROM event_settings")
     fun getAllEvents(): Flow<List<EventSettingsEntity>>
@@ -25,6 +28,9 @@ interface SettingsDao {
 
     @Update
     suspend fun updateEvent(setting: EventSettingsEntity)
+
+    @Query("DELETE FROM event_settings WHERE eventId = :eventId")
+    suspend fun deleteEvent(eventId: Long)
 
     @Query("SELECT * FROM scheduled_alarms ORDER BY triggerTime ASC")
     fun getScheduledAlarms(): Flow<List<ScheduledAlarmEntity>>

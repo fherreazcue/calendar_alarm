@@ -114,6 +114,8 @@ class MainActivity : ComponentActivity() {
         setContent {
             CalendarAlarmTheme {
                 var selectedTab by rememberSaveable { mutableIntStateOf(0) }
+                val calendars by viewModel.calendars.collectAsState()
+                val events by viewModel.events.collectAsState()
                 val alarms by viewModel.alarms.collectAsState()
 
                 Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
@@ -130,43 +132,33 @@ class MainActivity : ComponentActivity() {
 
                         when (selectedTab) {
                             0 -> EventListScreen(
-                                events = viewModel.events.filter {
-                                    viewModel.calendars.find { cal -> cal.id == it.calendarId }?.sync == true
-                                },
-                                calendars = viewModel.calendars,
+                                events = events.filter {
+                                    calendars.find { cal -> cal.id == it.calendarId }?.sync == true
+                                }.sortedBy { it.startTime },
+                                calendars = calendars,
                                 onEventToggle = { eventId, enabled ->
-                                    val ev = viewModel.events.find { it.id == eventId }
-                                    val cal = viewModel.calendars.find { it.id == ev?.calendarId }
-                                    viewModel.updateEvent(
-                                        eventId,
-                                        cal?.id ?: 0,
-                                        enabled,
-                                        cal?.offset ?: 5,
-                                        cal?.ringtone ?: "default",
-                                        ev?.snoozeCount ?: 0
-                                    )
+                                    val event = events.find { it.id == eventId }
+                                    event?.let {
+                                        val updatedEvent = event.copy(alarmEnabled = enabled)
+                                        viewModel.updateEvent(updatedEvent)
+                                    }
                                 }
                             )
                             1 -> CalendarListScreen(
-                                calendars = viewModel.calendars,
+                                calendars = calendars,
                                 onSettingsChange = { updated ->
                                     viewModel.updateCalendar(updated)
                                 }
                             )
                             2 -> AlarmListScreen(
                                 alarms = alarms,
-                                calendars = viewModel.calendars,
+                                calendars = calendars,
                                 onDeleteAlarm = { alarm ->
-                                    val ev = viewModel.events.find { it.id == alarm.eventId }
-                                    val cal = viewModel.calendars.find { it.id == ev?.calendarId }
-                                    viewModel.updateEvent(
-                                        alarm.eventId,
-                                        cal?.id ?: 0,
-                                        false,
-                                        cal?.offset ?: 5,
-                                        cal?.ringtone ?: "default",
-                                        ev?.snoozeCount ?: 0,
-                                    )
+                                    val event = events.find { it.id == alarm.eventId }
+                                    event?.let {
+                                        val updatedEvent = event.copy(alarmEnabled = false)
+                                        viewModel.updateEvent(updatedEvent)
+                                    }
                                 }
                             )
                         }
@@ -187,7 +179,7 @@ class MainActivity : ComponentActivity() {
 
         // Periodically sync calendars and events
         val syncRequest = PeriodicWorkRequestBuilder<PeriodicSyncWorker>(
-            30, TimeUnit.MINUTES
+            15, TimeUnit.MINUTES
         ).build()
         WorkManager.getInstance(this).enqueueUniquePeriodicWork(
             "CalendarSync",

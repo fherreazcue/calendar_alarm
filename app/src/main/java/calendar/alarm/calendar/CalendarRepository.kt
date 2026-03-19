@@ -3,90 +3,109 @@ package calendar.alarm.calendar
 import android.content.ContentUris
 import android.content.Context
 import android.provider.CalendarContract
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.first
+import kotlin.collections.map
 
 import calendar.alarm.data.CalendarSettingsEntity
 import calendar.alarm.data.EventSettingsEntity
 import calendar.alarm.data.ScheduledAlarmEntity
 import calendar.alarm.data.DatabaseProvider
+import calendar.alarm.data.toCalendarSettings
+import calendar.alarm.data.toCalendarEvent
+import calendar.alarm.alarm.AlarmScheduler
+import calendar.alarm.alarm.SchedulerAction
 
 class CalendarRepository(private val context: Context) {
 
     private val dao = DatabaseProvider.getDatabase(context).settingsDao()
+    private val scheduler = AlarmScheduler(context)
 
-    suspend fun saveCalendarSetting(setting: CalendarSettings) {
-        dao.insertCalendar(
-            CalendarSettingsEntity(
-                calendarId = setting.id,
-                calendarName = setting.calendarName,
-                accountName = setting.accountName,
-                accountType = setting.accountType,
-                sync = setting.sync,
-                nickname = setting.nickname,
-                colorHex = setting.colorHex,
-                ringtone = setting.ringtone,
-                offset = setting.offset,
-                allDayOffset = setting.allDayOffset,
-            )
-        )
-    }
+    suspend fun syncAlarmsWithCalendar() {
+        val calendars = getCalendars()
+        val events = getEvents()
+        val alarmsEnd = System.currentTimeMillis() + (3 * 24 * 60 * 60 * 1000L) // 3 days from now
+        val currentAlarms = observeScheduledAlarms().first()
+        val currentAlarmsIds = currentAlarms.map { it.eventId }.toMutableSet()
+        events.forEach { event ->
+            val parentCalendar = calendars.find { it.id == event.calendarId }
+            val isSyncEnabled = parentCalendar?.sync == true || event.calendarId == -42L
+            if (isSyncEnabled && event.alarmEnabled && event.startTime < alarmsEnd) {
+                // Find the offset from the matching calendar
+                val cal = calendars.find { it.id == event.calendarId }
+                val offset = if(event.isAllDay) {
+                    cal?.allDayOffset ?: (4 * 60)
+                } else {
+                    cal?.offset ?: 0
+                }
 
-    suspend fun saveEventSetting(
-        eventId: Long,
-        eventTitle: String = "Event",
-        eventStartTime: Long = 0L,
-        eventEndTime: Long = 0L,
-        calendarId: Long,
-        calendarName: String = "Unknown",
-        alarmEnabled: Boolean,
-        alarmOffset: Int,
-        ringtone: String = "default",
-        snoozeCount: Int = 0,
-    ) {
-        dao.insertEvent(
-            EventSettingsEntity(
-                eventId = eventId,
-                eventTitle = eventTitle,
-                eventStartTime = eventStartTime,
-                eventEndTime = eventEndTime,
-                calendarId = calendarId,
-                calendarName = calendarName,
-                alarmEnabled = alarmEnabled,
-                alarmOffset = alarmOffset,
-                ringtone = ringtone,
-                snoozeCount = snoozeCount,
-            )
-        )
-    }
-
-    suspend fun getStoredCalendars(): List<CalendarSettingsEntity> {
-        return dao.getAllCalendars().first() // collect Flow once
-    }
-
-    suspend fun getStoredEvents(): List<EventSettingsEntity> {
-        return dao.getAllEvents().first()
-    }
-
-    suspend fun getEvents(existingCalendars: List<CalendarSettings>): List<CalendarEvent> {
-        // Fetch stored settings
-        val existingMap = existingCalendars.associateBy { it.id }
-        val storedEvents = getStoredEvents().associateBy { it.eventId }
-
-        // Query System Calendars
-        val calendarCursor = context.contentResolver.query(
-            CalendarContract.Calendars.CONTENT_URI,
-            arrayOf(CalendarContract.Calendars._ID, CalendarContract.Calendars.CALENDAR_DISPLAY_NAME),
-            null, null, null
-        )
-        // Combine with stored calendars to persist saved settings
-        val calendarMap = mutableMapOf<Long, String>()
-        calendarCursor?.use {
-            val idIdx = it.getColumnIndex(CalendarContract.Calendars._ID)
-            val nameIdx = it.getColumnIndex(CalendarContract.Calendars.CALENDAR_DISPLAY_NAME)
-            while (it.moveToNext()) {
-                calendarMap[it.getLong(idIdx)] = it.getString(nameIdx) ?: "Unknown"
+                val result = scheduler.scheduleAlarm(event, offset)
+                when (result) {
+                    is SchedulerAction.Scheduled -> insertScheduledAlarm(result.entity)
+                    is SchedulerAction.Cancelled -> deleteScheduledAlarm(result.eventId)
+                    else -> {}
+                }
+            } else {
+                val eventId = scheduler.cancelAlarm(event)
+                eventId?.let { deleteScheduledAlarm(it) }
+            }
+            currentAlarmsIds.remove(event.id)
+        }
+        currentAlarmsIds.forEach { orphanId ->
+            val alarm = currentAlarms.find { it.eventId == orphanId }
+            if (alarm != null) {
+                if (alarm.calendarId == -42L && alarm.triggerTime > System.currentTimeMillis()) {
+                    return@forEach
+                }
+                val orphanedEvent = CalendarEvent(
+                    orphanId,
+                    "Orphaned - ${alarm.title}",
+                    alarm.startTime,
+                    0,
+                    false,
+                    alarm.calendarId,
+                    "No longer maters",
+                    true,
+                )
+                scheduler.cancelAlarm(orphanedEvent)
+                deleteScheduledAlarm(orphanId)
             }
         }
+    }
+
+    suspend fun saveEventSettings(event: CalendarEvent){
+        val eventEntity = EventSettingsEntity(
+            // Event identity
+            eventId = event.id,
+            eventTitle = event.title,
+            eventStartTime = event.startTime,
+            eventEndTime = event.endTime,
+            isAllDay = event.isAllDay,
+            calendarId = event.calendarId,
+            calendarName = event.calendarName,
+            // User configuration
+            alarmEnabled = event.alarmEnabled,
+            alarmOffset = event.offset,
+            ringtone = event.ringtone,
+            snoozeCount = event.snoozeCount,
+        )
+        dao.insertEvent(eventEntity)
+    }
+
+    fun observeEvents(): kotlinx.coroutines.flow.Flow<List<CalendarEvent>> {
+        return dao.getAllEvents().map { flow -> flow.map { eventEntity -> eventEntity.toCalendarEvent() }}
+    }
+
+    suspend fun getStoredEvents(): List<CalendarEvent> {
+        return observeEvents().first()
+    }
+
+    suspend fun getEvents(): List<CalendarEvent> {
+        // Fetch stored settings
+        val existingCalendarsMap = getStoredCalendars().associateBy { it.id }
+        val existingEvents = getStoredEvents()
+        val existingEventsMap = existingEvents.associateBy { it.id }
+        val currentEventIds = existingEvents.map { it.id }.toMutableSet()
 
         // Start from empty list
         val events = mutableListOf<CalendarEvent>()
@@ -114,7 +133,8 @@ class CalendarRepository(private val context: Context) {
             arrayOf(now.toString()),
             CalendarContract.Instances.BEGIN + " ASC"
         )
-        // Add upcoming events to list
+
+        // Add or update upcoming events to list
         eventCursor?.use {
             val idIdx = it.getColumnIndex(CalendarContract.Instances._ID)
             val titleIdx = it.getColumnIndex(CalendarContract.Instances.TITLE)
@@ -125,55 +145,83 @@ class CalendarRepository(private val context: Context) {
             while (it.moveToNext()) {
                 val calId = it.getLong(calIdIdx)
                 val eventId = it.getLong(idIdx)
-                val calName = existingMap[calId]?.nickname ?: calendarMap[calId] ?: "Unknown"
-                val calRingtone = existingMap[calId]?.ringtone ?: "default"
-                val stored = storedEvents[eventId]
-                events.add(
-                    CalendarEvent(
-                        id = eventId,
-                        title = it.getString(titleIdx) ?: "",
-                        startTime = it.getLong(startIdx),
-                        endTime = it.getLong(endIdx),
-                        isAllDay = it.getInt(allDayIdx) == 1,
-                        calendarId = calId,
-                        calendarName = calName,
-                        alarmEnabled = stored?.alarmEnabled ?: true,
-                        ringtone = stored?.ringtone ?: calRingtone,
-                    )
+                val calName = existingCalendarsMap[calId]?.nickname ?: "Unknown"
+                val calRingtone = existingCalendarsMap[calId]?.ringtone ?: "default"
+                val existingEvent = existingEventsMap[eventId]
+                val eventEntity = EventSettingsEntity(
+                    // Event identity
+                    eventId = eventId,
+                    eventTitle = it.getString(titleIdx) ?: "",
+                    eventStartTime = it.getLong(startIdx),
+                    eventEndTime = it.getLong(endIdx),
+                    isAllDay = it.getInt(allDayIdx) == 1,
+                    calendarId = calId,
+                    calendarName = calName,
+                    // User configuration
+                    alarmEnabled = existingEvent?.alarmEnabled ?: true,
+                    alarmOffset = existingEvent?.offset ?: 0,
+                    ringtone = existingEvent?.ringtone ?: calRingtone,
+                    snoozeCount = existingEvent?.snoozeCount ?: 0,
                 )
+                dao.insertEvent(eventEntity)
+                events.add(eventEntity.toCalendarEvent())
+                currentEventIds.remove(eventId)
             }
         }
 
         // Find events for snoozed alarms
-        val snoozeEvents = storedEvents.filter {
+        val snoozeEvents = existingEventsMap.filter {
             it.value.calendarId == -42L
-            && it.value.eventStartTime > now
+            && it.value.startTime > now
         }
         // Add snoozed events to list
         snoozeEvents.forEach { (eventId, event) ->
-            events.add(
-                CalendarEvent(
-                    id = eventId,
-                    title = event.eventTitle,
-                    startTime = event.eventStartTime,
-                    endTime = event.eventEndTime,
-                    calendarId = event.calendarId,
-                    calendarName = event.calendarName,
-                    alarmEnabled = event.alarmEnabled,
-                    ringtone = event.ringtone,
-                    snoozeCount = event.snoozeCount,
-                )
-            )
+            events.add(event)
+            currentEventIds.remove(eventId)
+        }
+
+        // Delete orphaned events
+        currentEventIds.forEach { orphanId ->
+            dao.deleteEvent(orphanId)
         }
 
         return events
     }
 
-    fun getCalendars(existingCalendars: List<CalendarSettings>): List<CalendarSettings> {
+    suspend fun saveCalendarSetting(setting: CalendarSettings) {
+        dao.insertCalendar(
+            CalendarSettingsEntity(
+                calendarId = setting.id,
+                calendarName = setting.calendarName,
+                accountName = setting.accountName,
+                accountType = setting.accountType,
+                sync = setting.sync,
+                nickname = setting.nickname,
+                colorHex = setting.colorHex,
+                ringtone = setting.ringtone,
+                offset = setting.offset,
+                allDayOffset = setting.allDayOffset,
+            )
+        )
+    }
+
+    fun observeCalendarSettings(): kotlinx.coroutines.flow.Flow<List<CalendarSettings>> {
+        return dao.getAllCalendars().map { flow -> flow.map { calEntity -> calEntity.toCalendarSettings() }}
+    }
+
+    suspend fun getStoredCalendars(): List<CalendarSettings> {
+        return observeCalendarSettings().first()
+    }
+
+    suspend fun getCalendars(): List<CalendarSettings> {
+        val existingCalendars = getStoredCalendars()
+        val existingMap = existingCalendars.associateBy { it.id }
+        val currentCalendarIds = existingCalendars.map { it.id }.toMutableSet()
+
+        // Start from empty list
         val calendars = mutableListOf<CalendarSettings>()
 
-        val existingMap = existingCalendars.associateBy { it.id }
-
+        // Query calendars
         val cursor = context.contentResolver.query(
             CalendarContract.Calendars.CONTENT_URI,
             arrayOf(
@@ -185,31 +233,39 @@ class CalendarRepository(private val context: Context) {
             null, null, null
         )
 
+        // Add or update calendars in db
         cursor?.use { cursor ->
             val idIdx = cursor.getColumnIndex(CalendarContract.Calendars._ID)
             val nameIdx = cursor.getColumnIndex(CalendarContract.Calendars.CALENDAR_DISPLAY_NAME)
             val accountNameIdx = cursor.getColumnIndex(CalendarContract.Calendars.ACCOUNT_NAME)
             val accountTypeIdx = cursor.getColumnIndex(CalendarContract.Calendars.ACCOUNT_TYPE)
-
             while (cursor.moveToNext()) {
+                val calendarId = cursor.getLong(idIdx)
+                val calendarName = cursor.getString(nameIdx) ?: "Unknown"
                 val existingSetting = existingMap[cursor.getLong(idIdx)]
-                calendars.add(
-                    CalendarSettings(
-                        // Calendar identity
-                        id = cursor.getLong(idIdx),
-                        calendarName =  cursor.getString(nameIdx) ?: "Unknown",
-                        accountName = cursor.getString(accountNameIdx) ?: "Unknown",
-                        accountType = cursor.getString(accountTypeIdx) ?: "Unknown",
-                        // User configuration
-                        sync = existingSetting?.sync ?: true,
-                        nickname = existingSetting?.nickname ?: cursor.getString(nameIdx) ?: "Unknown",
-                        colorHex = existingSetting?.colorHex ?: "#11aaccee",
-                        ringtone = existingSetting?.ringtone ?: "default",
-                        offset = existingSetting?.offset ?: 5,
-                        allDayOffset = existingSetting?.allDayOffset ?: (4 * 60),
-                    )
+                val settingsEntity = CalendarSettingsEntity(
+                    // Calendar identity
+                    calendarId = calendarId,
+                    calendarName =  calendarName,
+                    accountName = cursor.getString(accountNameIdx) ?: "Unknown",
+                    accountType = cursor.getString(accountTypeIdx) ?: "Unknown",
+                    // User configuration
+                    sync = existingSetting?.sync ?: true,
+                    nickname = existingSetting?.nickname ?: calendarName,
+                    colorHex = existingSetting?.colorHex ?: "#11aaccee",
+                    ringtone = existingSetting?.ringtone ?: "default",
+                    offset = existingSetting?.offset ?: 5,
+                    allDayOffset = existingSetting?.allDayOffset ?: (4 * 60),
                 )
+                dao.insertCalendar(settingsEntity)
+                calendars.add(settingsEntity.toCalendarSettings())
+                currentCalendarIds.remove(calendarId)
             }
+        }
+
+        // Delete orphaned calendars
+        currentCalendarIds.forEach { orphanId ->
+            dao.deleteCalendar(orphanId)
         }
 
         return calendars

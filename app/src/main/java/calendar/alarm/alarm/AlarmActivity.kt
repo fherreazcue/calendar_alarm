@@ -2,7 +2,6 @@ package calendar.alarm.alarm
 
 import android.app.KeyguardManager
 import android.content.Context
-import android.media.Ringtone
 import android.media.RingtoneManager
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -91,22 +90,12 @@ class AlarmActivity : ComponentActivity() {
             calendarId = -42,
             calendarName = "Snooze",
             alarmEnabled = true,
+            offset = 0,
             ringtone = ringtone,
             snoozeCount = snoozeCount + 1,
         )
         lifecycleScope.launch {
-            repo.saveEventSetting(
-                eventId = snoozeEvent.id,
-                eventTitle = snoozeEvent.title,
-                eventStartTime = snoozeEvent.startTime,
-                eventEndTime = snoozeEvent.endTime,
-                calendarId = snoozeEvent.calendarId,
-                calendarName = snoozeEvent.calendarName,
-                alarmEnabled = snoozeEvent.alarmEnabled,
-                alarmOffset = 0,
-                ringtone = snoozeEvent.ringtone,
-                snoozeCount = snoozeEvent.snoozeCount,
-            )
+            repo.saveEventSettings(snoozeEvent)
             val result = scheduler.scheduleAlarm(snoozeEvent,0)
             when (result) {
                 is SchedulerAction.Scheduled -> repo.insertScheduledAlarm(result.entity)

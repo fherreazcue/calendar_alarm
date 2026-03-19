@@ -95,15 +95,18 @@ class AlarmActivity : ComponentActivity() {
             snoozeCount = snoozeCount + 1,
         )
         lifecycleScope.launch {
-            repo.saveEventSettings(snoozeEvent)
-            val result = scheduler.scheduleAlarm(snoozeEvent,0)
-            when (result) {
-                is SchedulerAction.Scheduled -> repo.insertScheduledAlarm(result.entity)
-                is SchedulerAction.Cancelled -> repo.deleteScheduledAlarm(result.eventId)
-                else -> {}
+            try {
+                repo.saveEventSettings(snoozeEvent)
+                val result = scheduler.scheduleAlarm(snoozeEvent, 0)
+                when (result) {
+                    is SchedulerAction.Scheduled -> repo.insertScheduledAlarm(result.entity)
+                    is SchedulerAction.Cancelled -> repo.deleteScheduledAlarm(result.eventId)
+                    else -> {}
+                }
+            } finally {
+                dismissAlarm(notificationId)
             }
         }
-        dismissAlarm(notificationId)
     }
 
     override fun onDestroy() {

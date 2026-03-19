@@ -5,6 +5,7 @@ data class CalendarEvent(
     val title: String,
     val startTime: Long,
     val endTime: Long,
+    val isAllDay: Boolean = false,
     val calendarId: Long,
     val calendarName: String,
     val alarmEnabled: Boolean,

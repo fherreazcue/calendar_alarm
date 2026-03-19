@@ -64,7 +64,11 @@ class CalendarViewModel(
             if (isSyncEnabled && event.alarmEnabled && event.startTime < windowEnd) {
                 // Find the offset from the matching calendar
                 val cal = calendars.find { it.id == event.calendarId }
-                val offset = cal?.offset ?: 0
+                val offset = if(event.isAllDay) {
+                    cal?.allDayOffset ?: (4 * 60)
+                } else {
+                    cal?.offset ?: 0
+                }
 
                 val result = scheduler.scheduleAlarm(event, offset)
                 when (result) {
@@ -89,6 +93,7 @@ class CalendarViewModel(
                     "Orphaned - ${alarm.title}",
                     alarm.startTime,
                     0,
+                    false,
                     alarm.calendarId,
                     "No longer maters",
                     true
@@ -145,5 +150,6 @@ private fun CalendarSettingsEntity.toCalendarSettings() = CalendarSettings(
     nickname = this.nickname,
     colorHex = this.colorHex,
     ringtone = this.ringtone,
-    offset = this.offset
+    offset = this.offset,
+    allDayOffset = this.allDayOffset,
 )

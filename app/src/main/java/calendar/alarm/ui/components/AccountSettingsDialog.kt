@@ -22,12 +22,14 @@ import androidx.compose.ui.platform.LocalContext
 fun AccountSettingsDialog(
     accountName: String,
     offset: Int?,
+    allDayOffset: Int?,
     ringtone: String?,
-    onApplyToAll: (Int?, String?) -> Unit,
+    onApplyToAll: (Int?, Int?, String?) -> Unit,
     onDismiss: () -> Unit
 ) {
     val context = LocalContext.current
     var offsetText by remember { mutableStateOf(offset?.toString() ?: "") }
+    var allDayOffsetText by remember { mutableStateOf(allDayOffset?.toString() ?: "") }
     var ringtoneUriString by remember { mutableStateOf(ringtone ?: "default") }
 
     // Helper to get a human-readable name for the URI
@@ -65,7 +67,13 @@ fun AccountSettingsDialog(
                 TextField(
                     value = offsetText,
                     onValueChange = { offsetText = it },
-                    label = { Text("Alarm offset (minutes)") }
+                    label = { Text("Alarm offset (min)") }
+                )
+
+                TextField(
+                    value = allDayOffsetText,
+                    onValueChange = { allDayOffsetText = it },
+                    label = { Text("Alarm offset for all day events (min)") }
                 )
 
                 // Ringtone Selector
@@ -109,8 +117,10 @@ fun AccountSettingsDialog(
             TextButton(
                 onClick = {
                     val offsetValue = offsetText.toIntOrNull()
+                    val allDayOffsetValue = allDayOffsetText.toIntOrNull()
                     onApplyToAll(
                         offsetValue,
+                        allDayOffsetValue,
                         ringtoneUriString,
                     )
                     onDismiss()

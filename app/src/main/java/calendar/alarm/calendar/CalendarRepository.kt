@@ -25,7 +25,8 @@ class CalendarRepository(private val context: Context) {
                 nickname = setting.nickname,
                 colorHex = setting.colorHex,
                 ringtone = setting.ringtone,
-                offset = setting.offset
+                offset = setting.offset,
+                allDayOffset = setting.allDayOffset,
             )
         )
     }
@@ -104,6 +105,7 @@ class CalendarRepository(private val context: Context) {
             CalendarContract.Instances.BEGIN,
             CalendarContract.Instances.END,
             CalendarContract.Instances.CALENDAR_ID,
+            CalendarContract.Instances.ALL_DAY,
         )
         val eventCursor = context.contentResolver.query(
             uri,
@@ -119,6 +121,7 @@ class CalendarRepository(private val context: Context) {
             val startIdx = it.getColumnIndex(CalendarContract.Instances.BEGIN)
             val endIdx = it.getColumnIndex(CalendarContract.Instances.END)
             val calIdIdx = it.getColumnIndex(CalendarContract.Instances.CALENDAR_ID)
+            val allDayIdx = it.getColumnIndex(CalendarContract.Instances.ALL_DAY)
             while (it.moveToNext()) {
                 val calId = it.getLong(calIdIdx)
                 val eventId = it.getLong(idIdx)
@@ -131,6 +134,7 @@ class CalendarRepository(private val context: Context) {
                         title = it.getString(titleIdx) ?: "",
                         startTime = it.getLong(startIdx),
                         endTime = it.getLong(endIdx),
+                        isAllDay = it.getInt(allDayIdx) == 1,
                         calendarId = calId,
                         calendarName = calName,
                         alarmEnabled = stored?.alarmEnabled ?: true,
@@ -201,7 +205,8 @@ class CalendarRepository(private val context: Context) {
                         nickname = existingSetting?.nickname ?: cursor.getString(nameIdx) ?: "Unknown",
                         colorHex = existingSetting?.colorHex ?: "#11aaccee",
                         ringtone = existingSetting?.ringtone ?: "default",
-                        offset = existingSetting?.offset ?: 5
+                        offset = existingSetting?.offset ?: 5,
+                        allDayOffset = existingSetting?.allDayOffset ?: (4 * 60),
                     )
                 )
             }

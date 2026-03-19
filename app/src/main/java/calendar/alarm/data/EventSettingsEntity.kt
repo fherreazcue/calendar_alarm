@@ -9,6 +9,7 @@ data class EventSettingsEntity(
     val eventTitle: String,
     val eventStartTime: Long,
     val eventEndTime: Long,
+    val isAllDay: Boolean = false,
     val calendarId: Long,
     val calendarName: String,
     val alarmEnabled: Boolean = true,

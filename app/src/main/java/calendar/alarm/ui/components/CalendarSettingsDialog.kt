@@ -29,6 +29,7 @@ fun CalendarSettingsDialog(
     val context = LocalContext.current
     var nickname by remember { mutableStateOf(calendar.nickname) }
     var offsetText by remember { mutableStateOf(calendar.offset.toString()) }
+    var allDayOffsetText by remember { mutableStateOf(calendar.allDayOffset.toString()) }
     var ringtoneUriString by remember { mutableStateOf(calendar.ringtone) }
 
     // Helper to get a human-readable name for the URI
@@ -70,7 +71,13 @@ fun CalendarSettingsDialog(
                 TextField(
                     value = offsetText,
                     onValueChange = { offsetText = it },
-                    label = { Text("Alarm offset (minutes)") }
+                    label = { Text("Alarm offset (min)") }
+                )
+
+                TextField(
+                    value = allDayOffsetText,
+                    onValueChange = { allDayOffsetText = it },
+                    label = { Text("Alarm offset for all day events (min)") }
                 )
 
                 // Ringtone Selector
@@ -114,11 +121,13 @@ fun CalendarSettingsDialog(
             TextButton(
                 onClick = {
                     val offset = offsetText.toIntOrNull() ?: calendar.offset
+                    val allDayOffset = allDayOffsetText.toIntOrNull() ?: calendar.allDayOffset
                     onSave(
                         calendar.copy(
                             nickname = nickname,
                             ringtone = ringtoneUriString,
-                            offset = offset
+                            offset = offset,
+                            allDayOffset = allDayOffset,
                         )
                     )
                     onDismiss()

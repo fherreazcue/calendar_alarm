@@ -27,7 +27,7 @@ fun AlarmListScreen(
 
     val dateFormatter = SimpleDateFormat("EEE dd MMM", Locale.getDefault())
     val groupedAlarms = alarms.groupBy {
-        dateFormatter.format(Date(it.startTime))
+        dateFormatter.format(Date(it.triggerTime))
     }
 
     LazyColumn {

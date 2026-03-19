@@ -12,4 +12,5 @@ data class CalendarSettings(
     val colorHex: String,
     val ringtone: String,
     val offset: Int,
+    val allDayOffset: Int = 4 * 60,
 )

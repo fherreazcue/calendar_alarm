@@ -9,8 +9,8 @@ import androidx.room.RoomDatabase
         EventSettingsEntity::class,
         ScheduledAlarmEntity::class,
     ],
-    version = 4,
-    exportSchema = false
+    version = 6,
+    exportSchema = false,
 )
 abstract class AppDatabase : RoomDatabase() {
     abstract fun settingsDao(): SettingsDao

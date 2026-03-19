@@ -119,12 +119,14 @@ fun AccountItem(
         AccountSettingsDialog(
             accountName = accountName,
             offset = accountCalendars.first().offset,
+            allDayOffset = accountCalendars.first().allDayOffset,
             ringtone = accountCalendars.first().ringtone,
-            onApplyToAll = { offset, ringtone ->
+            onApplyToAll = { offset, allDayOffset, ringtone ->
 
                 accountCalendars.forEach { cal ->
                     onSettingsChange(cal.copy(
                         offset = offset ?: cal.offset,
+                        allDayOffset = allDayOffset ?: cal.allDayOffset,
                         ringtone = ringtone ?: cal.ringtone
                     ))
                 }

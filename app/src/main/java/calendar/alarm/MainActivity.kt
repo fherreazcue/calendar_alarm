@@ -27,6 +27,10 @@ import android.provider.Settings
 import android.content.Context
 import android.content.Intent
 import androidx.core.net.toUri
+import androidx.work.PeriodicWorkRequestBuilder
+import androidx.work.WorkManager
+import androidx.work.ExistingPeriodicWorkPolicy
+import java.util.concurrent.TimeUnit
 
 import calendar.alarm.calendar.CalendarRepository
 import calendar.alarm.alarm.AlarmScheduler
@@ -179,6 +183,16 @@ class MainActivity : ComponentActivity() {
             android.provider.CalendarContract.Events.CONTENT_URI,
             true,
             calendarObserver
+        )
+
+        // Periodically sync calendars and events
+        val syncRequest = PeriodicWorkRequestBuilder<PeriodicSyncWorker>(
+            30, TimeUnit.MINUTES
+        ).build()
+        WorkManager.getInstance(this).enqueueUniquePeriodicWork(
+            "CalendarSync",
+            ExistingPeriodicWorkPolicy.KEEP,
+            syncRequest
         )
     }
 

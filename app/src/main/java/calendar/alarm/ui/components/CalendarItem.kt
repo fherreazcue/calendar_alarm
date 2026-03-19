@@ -16,9 +16,12 @@ import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.core.graphics.toColorInt
 
@@ -34,10 +37,22 @@ fun CalendarItem(
     var showColorPicker by rememberSaveable { mutableStateOf(false) }
     var showDialog by rememberSaveable { mutableStateOf(false) }
 
+    // Add volume with vertical gradient to darker color at top and bottom
+    val displayColor = MaterialTheme.colorScheme.background
+    val volumeProportion = 0.1f
+    val darkerColor = lerp(displayColor, Color.Black, 0.04f)
+    val volumeBrush = Brush.verticalGradient(
+        0.00f to darkerColor,
+        volumeProportion to displayColor,
+        1.00f-volumeProportion to displayColor,
+        1.00f to darkerColor
+    )
+
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(start = 24.dp, top = 4.dp, bottom = 4.dp),
+            .background(volumeBrush)
+            .padding(start = 32.dp, top = 4.dp, bottom = 4.dp,end = 24.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {

@@ -1,10 +1,22 @@
 package calendar.alarm.ui.screens
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.*
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.state.ToggleableState
+import androidx.compose.ui.unit.dp
 import kotlin.collections.forEach
 import calendar.alarm.calendar.CalendarSettings
 import calendar.alarm.ui.components.AccountItem
@@ -61,6 +73,22 @@ fun CalendarListScreen(
                     )
                 }
             }
+        }
+
+        item { // Last volume with vertical gradient to darker color at top only
+            val displayColor = MaterialTheme.colorScheme.background
+            val volumeProportion = 0.1f
+            val darkerColor = lerp(displayColor, Color.Black, 0.15f)
+            val volumeBrush = Brush.verticalGradient(
+                0.00f to darkerColor,
+                volumeProportion to displayColor,
+            )
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 56.dp)
+                    .background(volumeBrush)
+            )
         }
     }
 }

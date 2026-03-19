@@ -14,12 +14,14 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.TriStateCheckbox
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.core.graphics.toColorInt
@@ -56,10 +58,20 @@ fun AccountItem(
         }
     }
 
+    // Add volume with vertical gradient to darker color at top only
+    val displayColor = MaterialTheme.colorScheme.background
+    val volumeProportion = 0.1f
+    val darkerColor = lerp(displayColor, Color.Black, 0.15f)
+    val volumeBrush = Brush.verticalGradient(
+        0.00f to darkerColor,
+        volumeProportion to displayColor,
+    )
+
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(8.dp)
+            .padding(0.dp)
+            .background(volumeBrush)
             .clickable { onToggleExpand() },
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
@@ -67,9 +79,10 @@ fun AccountItem(
         Row(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier.weight(1f)
+                .padding(8.dp)
             ) {
 
-            val caret = if (isExpanded) "▼" else "▶"
+            Spacer(modifier = Modifier.width(8.dp))
 
             Box(
                 modifier = Modifier
@@ -84,6 +97,7 @@ fun AccountItem(
 
             Spacer(modifier = Modifier.width(8.dp))
 
+            val caret = if (isExpanded) "▼" else "▶"
             Text(
                 text = "$caret  $accountName",
                 maxLines = 1,

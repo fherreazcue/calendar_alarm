@@ -2,7 +2,12 @@ package calendar.alarm.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
+import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -12,11 +17,13 @@ import kotlinx.coroutines.flow.stateIn
 import calendar.alarm.calendar.CalendarEvent
 import calendar.alarm.calendar.CalendarSettings
 import calendar.alarm.calendar.CalendarRepository
+import calendar.alarm.calendar.RingtoneNames
 import calendar.alarm.calendar.alarmTriggerTime
 import calendar.alarm.data.ScheduledAlarmEntity
 
 class CalendarViewModel(
     private val repo: CalendarRepository,
+    private val ringtoneNames: RingtoneNames,
 ) : ViewModel() {
     private var isSyncing = false
 
@@ -35,6 +42,18 @@ class CalendarViewModel(
 
     private val lastSynced: StateFlow<Long?> =
         repo.observeLastSynced().stateIn(null)
+
+    // Ringtone titles need content provider lookups: resolve off the main thread, once per URI
+    private val ringtoneTitleCache = ConcurrentHashMap<String, String>()
+    private val ringtoneTitles: StateFlow<Map<String, String>> =
+        calendars
+            .map { calendars -> calendars.map { it.ringtone }.toSet() }
+            .distinctUntilChanged()
+            .map { ringtones ->
+                ringtones.associateWith { ringtoneTitleCache.getOrPut(it) { ringtoneNames.title(it) } }
+            }
+            .flowOn(Dispatchers.IO)
+            .stateIn(emptyMap())
 
     // Screen states
     val eventsState: StateFlow<EventsUiState> =
@@ -63,8 +82,8 @@ class CalendarViewModel(
         }.stateIn(EventsUiState())
 
     val calendarsState: StateFlow<CalendarsUiState> =
-        combine(calendars, lastSynced) { calendars, lastSynced ->
-            CalendarsUiState(calendars, lastSynced)
+        combine(calendars, ringtoneTitles, lastSynced) { calendars, ringtoneTitles, lastSynced ->
+            CalendarsUiState(calendars, ringtoneTitles, lastSynced)
         }.stateIn(CalendarsUiState())
 
     val alarmsState: StateFlow<AlarmsUiState> =

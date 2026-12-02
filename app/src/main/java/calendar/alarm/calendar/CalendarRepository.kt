@@ -30,7 +30,7 @@ class CalendarRepository(private val context: Context) {
     suspend fun syncAlarmsWithCalendar() {
         val calendars = getCalendars()
         val events = getEvents()
-        val alarmsEnd = System.currentTimeMillis() + (3 * 24 * 60 * 60 * 1000L) // 3 days from now
+        val alarmsEnd = System.currentTimeMillis() + ALARMS_WINDOW_DAYS * DAY_MILLIS
         val currentAlarms = observeScheduledAlarms().first()
         val currentAlarmsIds = currentAlarms.map { it.eventId }.toMutableSet()
         events.forEach { event ->
@@ -113,9 +113,9 @@ class CalendarRepository(private val context: Context) {
         val events = mutableListOf<CalendarEvent>()
 
         // Query upcoming events
-        // Only use event instances from now until 14 days from now
+        // Only use event instances from now until EVENTS_WINDOW_DAYS from now
         val now = System.currentTimeMillis()
-        val until = now + 14 * (24 * 60 * 60 * 1000L)
+        val until = now + EVENTS_WINDOW_DAYS * DAY_MILLIS
         val builder = CalendarContract.Instances.CONTENT_URI.buildUpon()
         ContentUris.appendId(builder, now)
         ContentUris.appendId(builder, until)

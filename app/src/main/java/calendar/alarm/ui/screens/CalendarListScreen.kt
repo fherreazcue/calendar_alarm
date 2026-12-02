@@ -18,15 +18,19 @@ import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.unit.dp
 import kotlin.collections.forEach
+import androidx.compose.foundation.layout.Column
 import calendar.alarm.calendar.CalendarSettings
 import calendar.alarm.ui.components.AccountItem
 import calendar.alarm.ui.components.CalendarItem
+import calendar.alarm.ui.components.SyncStatusBar
+import calendar.alarm.viewmodel.CalendarsUiState
 
 @Composable
 fun CalendarListScreen(
-    calendars: List<CalendarSettings>,
+    state: CalendarsUiState,
     onSettingsChange: (List<CalendarSettings>) -> Unit
 ) {
+    val calendars = state.calendars
     // Group calendars by account
     val grouped = calendars.groupBy { it.accountName }
 
@@ -36,68 +40,72 @@ fun CalendarListScreen(
         if (!expandedMap.containsKey(account)) expandedMap[account] = 1 // default intermediate
     }
 
-    LazyColumn {
-        grouped.entries.forEach { (account, accountCalendars) ->
-            val expansionState = expandedMap[account] ?: 1
+    Column {
+        SyncStatusBar(message = state.statusMessage, lastSynced = state.lastSynced)
 
-            // Account header with master checkbox
-            item(key = account) {
-                // Master checkbox state
-                val masterState = remember(accountCalendars) {
-                    val allOn = accountCalendars.all { it.sync }
-                    val allOff = accountCalendars.none { it.sync }
-                    when {
-                        allOn -> ToggleableState.On
-                        allOff -> ToggleableState.Off
-                        else -> ToggleableState.Indeterminate
-                    }
-                }
-                AccountItem(
-                    accountName = account,
-                    accountCalendars = accountCalendars,
-                    expansionState = expansionState,
-                    onToggleExpand = {
-                        expandedMap[account] =
-                        if (masterState == ToggleableState.Indeterminate) {
-                            (expansionState + 1) % 3
-                        } else {
-                            if(expansionState < 2) 2 else 0
+        LazyColumn {
+            grouped.entries.forEach { (account, accountCalendars) ->
+                val expansionState = expandedMap[account] ?: 1
+
+                // Account header with master checkbox
+                item(key = account) {
+                    // Master checkbox state
+                    val masterState = remember(accountCalendars) {
+                        val allOn = accountCalendars.all { it.sync }
+                        val allOff = accountCalendars.none { it.sync }
+                        when {
+                            allOn -> ToggleableState.On
+                            allOff -> ToggleableState.Off
+                            else -> ToggleableState.Indeterminate
                         }
-                    },
-                    onSettingsChange = onSettingsChange
+                    }
+                    AccountItem(
+                        accountName = account,
+                        accountCalendars = accountCalendars,
+                        expansionState = expansionState,
+                        onToggleExpand = {
+                            expandedMap[account] =
+                            if (masterState == ToggleableState.Indeterminate) {
+                                (expansionState + 1) % 3
+                            } else {
+                                if(expansionState < 2) 2 else 0
+                            }
+                        },
+                        onSettingsChange = onSettingsChange
+                    )
+                }
+
+                // Choose which account calendars to show
+                val visibleCalendars = when (expansionState) {
+                    0 -> emptyList()                         // Closed: show nothing
+                    1 -> accountCalendars.filter { it.sync } // Intermediate: show synced only
+                    else -> accountCalendars                 // Open: show everything
+                }
+                // Show selected children
+                items(visibleCalendars, key = { it.id }) { cal ->
+                    CalendarItem(
+                        calendar = cal,
+                        onSettingsChange = { onSettingsChange(listOf(it)) },
+                    )
+                }
+
+            }
+
+            item { // Last volume with vertical gradient to darker color at top only
+                val displayColor = MaterialTheme.colorScheme.background
+                val volumeProportion = 0.1f
+                val darkerColor = lerp(displayColor, Color.Black, 0.15f)
+                val volumeBrush = Brush.verticalGradient(
+                    0.00f to darkerColor,
+                    volumeProportion to displayColor,
+                )
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 56.dp)
+                        .background(volumeBrush)
                 )
             }
-
-            // Choose which account calendars to show
-            val visibleCalendars = when (expansionState) {
-                0 -> emptyList()                         // Closed: show nothing
-                1 -> accountCalendars.filter { it.sync } // Intermediate: show synced only
-                else -> accountCalendars                 // Open: show everything
-            }
-            // Show selected children
-            items(visibleCalendars, key = { it.id }) { cal ->
-                CalendarItem(
-                    calendar = cal,
-                    onSettingsChange = { onSettingsChange(listOf(it)) },
-                )
-            }
-
-        }
-
-        item { // Last volume with vertical gradient to darker color at top only
-            val displayColor = MaterialTheme.colorScheme.background
-            val volumeProportion = 0.1f
-            val darkerColor = lerp(displayColor, Color.Black, 0.15f)
-            val volumeBrush = Brush.verticalGradient(
-                0.00f to darkerColor,
-                volumeProportion to displayColor,
-            )
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 56.dp)
-                    .background(volumeBrush)
-            )
         }
     }
 }

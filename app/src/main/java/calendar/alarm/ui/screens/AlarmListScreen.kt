@@ -12,18 +12,13 @@ import java.util.*
 import calendar.alarm.data.ScheduledAlarmEntity
 import calendar.alarm.ui.components.AlarmItem
 import calendar.alarm.ui.components.DayDivider
-import calendar.alarm.calendar.CalendarSettings
 
 @Composable
 fun AlarmListScreen(
     alarms: List<ScheduledAlarmEntity>,
-    calendars: List<CalendarSettings>,
+    calendarColors: Map<Long, String>,
     onDeleteAlarm: (ScheduledAlarmEntity) -> Unit
 ) {
-
-    val calendarColorMap = calendars.associate {
-        it.id to Color(it.colorHex.toColorInt())
-    }
 
     val dateFormatter = SimpleDateFormat("EEE dd MMM", Locale.getDefault())
     val groupedAlarms = alarms.groupBy {
@@ -38,7 +33,7 @@ fun AlarmListScreen(
             }
             // Alarms
             items(dayAlarms, key = { "alarm_${it.requestCode}" }) { alarm ->
-                val bgColor = calendarColorMap[alarm.calendarId] ?: Color.LightGray
+                val bgColor = calendarColors[alarm.calendarId]?.let { Color(it.toColorInt()) } ?: Color.LightGray
                 AlarmItem(
                     alarm = alarm,
                     backgroundColor = bgColor,

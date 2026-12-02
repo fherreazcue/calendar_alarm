@@ -1,0 +1,15 @@
+package calendar.alarm.calendar
+
+const val DEFAULT_ALL_DAY_OFFSET_MINUTES = 4 * 60
+
+/** Minutes before the event start at which its alarm should ring, as configured on its calendar. */
+fun alarmOffsetMinutes(event: CalendarEvent, calendar: CalendarSettings?): Int =
+    if (event.isAllDay) {
+        calendar?.allDayOffset ?: DEFAULT_ALL_DAY_OFFSET_MINUTES
+    } else {
+        calendar?.offset ?: 0
+    }
+
+/** Time (epoch millis) at which the event's alarm should ring. */
+fun alarmTriggerTime(event: CalendarEvent, calendar: CalendarSettings?): Long =
+    event.startTime - alarmOffsetMinutes(event, calendar) * 60 * 1000L

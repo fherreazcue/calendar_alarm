@@ -8,25 +8,18 @@ import androidx.core.graphics.toColorInt
 import java.text.SimpleDateFormat
 import java.util.*
 
-import calendar.alarm.calendar.CalendarEvent
 import calendar.alarm.ui.components.EventItem
 import calendar.alarm.ui.components.DayDivider
-import calendar.alarm.calendar.CalendarSettings
+import calendar.alarm.viewmodel.EventRow
 
 @Composable
 fun EventListScreen(
-    events: List<CalendarEvent>,
-    calendars: List<CalendarSettings>,
+    rows: List<EventRow>,
     onEventToggle: (Long, Boolean) -> Unit,
 ) {
-
-    val calendarColorMap = calendars.associate {
-        it.id to Color(it.colorHex.toColorInt())
-    }
-
     val dateFormatter = SimpleDateFormat("EEE dd MMM", Locale.getDefault())
-    val groupedEvents = events.distinctBy { it.id }.groupBy {
-        dateFormatter.format(Date(it.startTime))
+    val groupedEvents = rows.groupBy {
+        dateFormatter.format(Date(it.event.startTime))
     }
 
     LazyColumn {
@@ -36,8 +29,9 @@ fun EventListScreen(
                 DayDivider(dateString)
             }
             // Events
-            items(dayEvents, key = { "event_${it.id}" }) { event ->
-                val bgColor = calendarColorMap[event.calendarId] ?: Color.LightGray
+            items(dayEvents, key = { "event_${it.event.id}" }) { row ->
+                val event = row.event
+                val bgColor = row.colorHex?.let { Color(it.toColorInt()) } ?: Color.LightGray
                 EventItem(
                     event = event,
                     onToggle = { enabled -> onEventToggle(event.id, enabled) },

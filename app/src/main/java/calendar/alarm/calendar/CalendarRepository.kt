@@ -11,6 +11,9 @@ import calendar.alarm.data.CalendarSettingsEntity
 import calendar.alarm.data.EventSettingsEntity
 import calendar.alarm.data.ScheduledAlarmEntity
 import calendar.alarm.data.DatabaseProvider
+import calendar.alarm.data.SyncStatusStore
+import calendar.alarm.data.DEFAULT_CALENDAR_COLOR
+import calendar.alarm.data.toOpaqueColorHex
 import calendar.alarm.data.toCalendarSettings
 import calendar.alarm.data.toCalendarEvent
 import calendar.alarm.alarm.AlarmScheduler
@@ -20,6 +23,9 @@ class CalendarRepository(private val context: Context) {
 
     private val dao = DatabaseProvider.getDatabase(context).settingsDao()
     private val scheduler = AlarmScheduler(context)
+    private val syncStatus = SyncStatusStore(context)
+
+    fun observeLastSynced(): kotlinx.coroutines.flow.Flow<Long?> = syncStatus.lastSynced
 
     suspend fun syncAlarmsWithCalendar() {
         val calendars = getCalendars()
@@ -32,12 +38,7 @@ class CalendarRepository(private val context: Context) {
             val isSyncEnabled = parentCalendar?.sync == true || event.calendarId == -42L
             if (isSyncEnabled && event.alarmEnabled && event.startTime < alarmsEnd) {
                 // Find the offset from the matching calendar
-                val cal = calendars.find { it.id == event.calendarId }
-                val offset = if(event.isAllDay) {
-                    cal?.allDayOffset ?: (4 * 60)
-                } else {
-                    cal?.offset ?: 0
-                }
+                val offset = alarmOffsetMinutes(event, parentCalendar)
 
                 val result = scheduler.scheduleAlarm(event, offset)
                 when (result) {
@@ -71,6 +72,7 @@ class CalendarRepository(private val context: Context) {
                 deleteScheduledAlarm(orphanId)
             }
         }
+        syncStatus.markSynced()
     }
 
     suspend fun saveEventSettings(event: CalendarEvent){
@@ -188,6 +190,10 @@ class CalendarRepository(private val context: Context) {
         return events
     }
 
+    suspend fun saveCalendarSettings(settings: List<CalendarSettings>) {
+        settings.forEach { saveCalendarSetting(it) }
+    }
+
     suspend fun saveCalendarSetting(setting: CalendarSettings) {
         dao.insertCalendar(
             CalendarSettingsEntity(
@@ -197,7 +203,7 @@ class CalendarRepository(private val context: Context) {
                 accountType = setting.accountType,
                 sync = setting.sync,
                 nickname = setting.nickname,
-                colorHex = setting.colorHex,
+                colorHex = setting.colorHex.toOpaqueColorHex(),
                 ringtone = setting.ringtone,
                 offset = setting.offset,
                 allDayOffset = setting.allDayOffset,
@@ -252,7 +258,7 @@ class CalendarRepository(private val context: Context) {
                     // User configuration
                     sync = existingSetting?.sync ?: true,
                     nickname = existingSetting?.nickname ?: calendarName,
-                    colorHex = existingSetting?.colorHex ?: "#11aaccee",
+                    colorHex = existingSetting?.colorHex?.toOpaqueColorHex() ?: DEFAULT_CALENDAR_COLOR,
                     ringtone = existingSetting?.ringtone ?: "default",
                     offset = existingSetting?.offset ?: 5,
                     allDayOffset = existingSetting?.allDayOffset ?: (4 * 60),

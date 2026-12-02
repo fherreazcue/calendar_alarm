@@ -25,7 +25,7 @@ import calendar.alarm.ui.components.CalendarItem
 @Composable
 fun CalendarListScreen(
     calendars: List<CalendarSettings>,
-    onSettingsChange: (CalendarSettings) -> Unit
+    onSettingsChange: (List<CalendarSettings>) -> Unit
 ) {
     // Group calendars by account
     val grouped = calendars.groupBy { it.accountName }
@@ -78,7 +78,7 @@ fun CalendarListScreen(
             items(visibleCalendars, key = { it.id }) { cal ->
                 CalendarItem(
                     calendar = cal,
-                    onSettingsChange = onSettingsChange,
+                    onSettingsChange = { onSettingsChange(listOf(it)) },
                 )
             }
 

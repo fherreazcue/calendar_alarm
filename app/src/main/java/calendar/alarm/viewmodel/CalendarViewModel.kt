@@ -3,46 +3,80 @@ package calendar.alarm.viewmodel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 
 import calendar.alarm.calendar.CalendarEvent
 import calendar.alarm.calendar.CalendarSettings
 import calendar.alarm.calendar.CalendarRepository
+import calendar.alarm.calendar.alarmTriggerTime
 import calendar.alarm.data.ScheduledAlarmEntity
-import calendar.alarm.alarm.AlarmScheduler
 
 class CalendarViewModel(
     private val repo: CalendarRepository,
-    private val scheduler: AlarmScheduler,
 ) : ViewModel() {
     private var isSyncing = false
 
-    val calendars: StateFlow<List<CalendarSettings>> =
-        repo.observeCalendarSettings()
-            .stateIn(
-                viewModelScope,
-                SharingStarted.WhileSubscribed(5000),
-                emptyList()
-            )
+    private fun <T> Flow<T>.stateIn(initial: T): StateFlow<T> =
+        stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), initial)
 
-    val events: StateFlow<List<CalendarEvent>> =
-        repo.observeEvents()
-            .stateIn(
-                viewModelScope,
-                SharingStarted.WhileSubscribed(5000),
-                emptyList()
-            )
+    // Source data, shared between the screen states below
+    private val calendars: StateFlow<List<CalendarSettings>> =
+        repo.observeCalendarSettings().stateIn(emptyList())
 
-    val alarms: StateFlow<List<ScheduledAlarmEntity>> =
-        repo.observeScheduledAlarms()
-            .stateIn(
-                viewModelScope,
-                SharingStarted.WhileSubscribed(5000),
-                emptyList()
-            )
+    private val events: StateFlow<List<CalendarEvent>> =
+        repo.observeEvents().stateIn(emptyList())
 
+    private val alarms: StateFlow<List<ScheduledAlarmEntity>> =
+        repo.observeScheduledAlarms().stateIn(emptyList())
+
+    private val lastSynced: StateFlow<Long?> =
+        repo.observeLastSynced().stateIn(null)
+
+    // Screen states
+    val eventsState: StateFlow<EventsUiState> =
+        combine(calendars, events, alarms, lastSynced) { calendars, events, alarms, lastSynced ->
+            val calendarsById = calendars.associateBy { it.id }
+            val alarmsByEventId = alarms.associateBy { it.eventId }
+            val rows = events
+                .filter { calendarsById[it.calendarId]?.sync == true }
+                .distinctBy { it.id }
+                .sortedBy { it.startTime }
+                .map { event ->
+                    val calendar = calendarsById[event.calendarId]
+                    val scheduled = alarmsByEventId[event.id]
+                    EventRow(
+                        event = event,
+                        colorHex = calendar?.colorHex,
+                        alarmTime = when {
+                            !event.alarmEnabled -> null
+                            scheduled != null -> scheduled.triggerTime
+                            else -> alarmTriggerTime(event, calendar)
+                        },
+                        alarmScheduled = event.alarmEnabled && scheduled != null,
+                    )
+                }
+            EventsUiState(rows, lastSynced)
+        }.stateIn(EventsUiState())
+
+    val calendarsState: StateFlow<CalendarsUiState> =
+        combine(calendars, lastSynced) { calendars, lastSynced ->
+            CalendarsUiState(calendars, lastSynced)
+        }.stateIn(CalendarsUiState())
+
+    val alarmsState: StateFlow<AlarmsUiState> =
+        combine(alarms, calendars, lastSynced) { alarms, calendars, lastSynced ->
+            AlarmsUiState(
+                alarms = alarms,
+                calendarColors = calendars.associate { it.id to it.colorHex },
+                lastSynced = lastSynced,
+            )
+        }.stateIn(AlarmsUiState())
+
+    // Actions
     fun loadCalendarsAndEvents() {
         if (isSyncing) return
         viewModelScope.launch {
@@ -55,17 +89,24 @@ class CalendarViewModel(
         }
     }
 
-    fun updateCalendar(setting: CalendarSettings) {
+    fun updateCalendar(setting: CalendarSettings) = updateCalendars(listOf(setting))
+
+    /** Saves all changed calendars, then syncs alarms once. */
+    fun updateCalendars(settings: List<CalendarSettings>) {
+        if (settings.isEmpty()) return
         viewModelScope.launch {
-            repo.saveCalendarSetting(setting)
+            repo.saveCalendarSettings(settings)
             repo.syncAlarmsWithCalendar()
         }
     }
 
-    fun updateEvent(event: CalendarEvent) {
+    fun setEventAlarmEnabled(eventId: Long, enabled: Boolean) {
         viewModelScope.launch {
-            repo.saveEventSettings(event)
+            val event = repo.getStoredEvents().find { it.id == eventId } ?: return@launch
+            repo.saveEventSettings(event.copy(alarmEnabled = enabled))
             repo.syncAlarmsWithCalendar()
         }
     }
+
+    fun disableAlarm(alarm: ScheduledAlarmEntity) = setEventAlarmEnabled(alarm.eventId, false)
 }

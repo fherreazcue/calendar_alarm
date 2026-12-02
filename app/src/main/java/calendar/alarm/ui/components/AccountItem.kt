@@ -37,7 +37,7 @@ fun AccountItem(
     accountCalendars: List<CalendarSettings>,
     expansionState: Int,
     onToggleExpand: () -> Unit,
-    onSettingsChange: (CalendarSettings) -> Unit
+    onSettingsChange: (List<CalendarSettings>) -> Unit
 ) {
     var showColorPicker by rememberSaveable { mutableStateOf(false) }
     var showDialog by rememberSaveable { mutableStateOf(false) }
@@ -119,9 +119,7 @@ fun AccountItem(
             state = masterState,
             onClick = {
                 val newValue = masterState != ToggleableState.On
-                accountCalendars.forEach { cal ->
-                    onSettingsChange(cal.copy(sync = newValue))
-                }
+                onSettingsChange(accountCalendars.map { it.copy(sync = newValue) })
             }
         )
     }
@@ -129,11 +127,7 @@ fun AccountItem(
         ColorPickerDialog(
             currentColor = accountCalendars.first().colorHex,
             onColorSelected = { newColor ->
-
-                accountCalendars.forEach { cal ->
-                    onSettingsChange(cal.copy(colorHex = newColor))
-                }
-
+                onSettingsChange(accountCalendars.map { it.copy(colorHex = newColor) })
                 showColorPicker = false
             },
             onDismiss = { showColorPicker = false }
@@ -146,14 +140,13 @@ fun AccountItem(
             allDayOffset = accountCalendars.first().allDayOffset,
             ringtone = accountCalendars.first().ringtone,
             onApplyToAll = { offset, allDayOffset, ringtone ->
-
-                accountCalendars.forEach { cal ->
-                    onSettingsChange(cal.copy(
+                onSettingsChange(accountCalendars.map { cal ->
+                    cal.copy(
                         offset = offset ?: cal.offset,
                         allDayOffset = allDayOffset ?: cal.allDayOffset,
                         ringtone = ringtone ?: cal.ringtone
-                    ))
-                }
+                    )
+                })
             },
             onDismiss = { showDialog = false }
         )

@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.tooling.preview.Preview
 import calendar.alarm.ui.theme.CalendarAlarmTheme
 import android.Manifest
 import android.app.AlarmManager
@@ -33,7 +32,6 @@ import androidx.work.ExistingPeriodicWorkPolicy
 import java.util.concurrent.TimeUnit
 
 import calendar.alarm.calendar.CalendarRepository
-import calendar.alarm.alarm.AlarmScheduler
 import calendar.alarm.ui.screens.EventListScreen
 import calendar.alarm.ui.screens.CalendarListScreen
 import calendar.alarm.ui.screens.AlarmListScreen
@@ -46,9 +44,8 @@ class MainActivity : ComponentActivity() {
         object : androidx.lifecycle.ViewModelProvider.Factory {
             override fun <T : androidx.lifecycle.ViewModel> create(modelClass: Class<T>): T {
                 val repo = CalendarRepository(applicationContext)
-                val scheduler = AlarmScheduler(applicationContext)
                 @Suppress("UNCHECKED_CAST")
-                return CalendarViewModel(repo, scheduler) as T
+                return CalendarViewModel(repo) as T
             }
         }
     }
@@ -114,9 +111,9 @@ class MainActivity : ComponentActivity() {
         setContent {
             CalendarAlarmTheme {
                 var selectedTab by rememberSaveable { mutableIntStateOf(0) }
-                val calendars by viewModel.calendars.collectAsState()
-                val events by viewModel.events.collectAsState()
-                val alarms by viewModel.alarms.collectAsState()
+                val eventsState by viewModel.eventsState.collectAsState()
+                val calendarsState by viewModel.calendarsState.collectAsState()
+                val alarmsState by viewModel.alarmsState.collectAsState()
 
                 Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
                     Column(modifier = Modifier.fillMaxSize().padding(innerPadding)) {
@@ -132,34 +129,17 @@ class MainActivity : ComponentActivity() {
 
                         when (selectedTab) {
                             0 -> EventListScreen(
-                                events = events.filter {
-                                    calendars.find { cal -> cal.id == it.calendarId }?.sync == true
-                                }.sortedBy { it.startTime },
-                                calendars = calendars,
-                                onEventToggle = { eventId, enabled ->
-                                    val event = events.find { it.id == eventId }
-                                    event?.let {
-                                        val updatedEvent = event.copy(alarmEnabled = enabled)
-                                        viewModel.updateEvent(updatedEvent)
-                                    }
-                                }
+                                rows = eventsState.rows,
+                                onEventToggle = viewModel::setEventAlarmEnabled,
                             )
                             1 -> CalendarListScreen(
-                                calendars = calendars,
-                                onSettingsChange = { updated ->
-                                    viewModel.updateCalendar(updated)
-                                }
+                                calendars = calendarsState.calendars,
+                                onSettingsChange = viewModel::updateCalendars,
                             )
                             2 -> AlarmListScreen(
-                                alarms = alarms,
-                                calendars = calendars,
-                                onDeleteAlarm = { alarm ->
-                                    val event = events.find { it.id == alarm.eventId }
-                                    event?.let {
-                                        val updatedEvent = event.copy(alarmEnabled = false)
-                                        viewModel.updateEvent(updatedEvent)
-                                    }
-                                }
+                                alarms = alarmsState.alarms,
+                                calendarColors = alarmsState.calendarColors,
+                                onDeleteAlarm = viewModel::disableAlarm,
                             )
                         }
                     }
@@ -200,21 +180,5 @@ class MainActivity : ComponentActivity() {
     override fun onDestroy() {
         super.onDestroy()
         contentResolver.unregisterContentObserver(calendarObserver)
-    }
-}
-
-@Composable
-fun Greeting(name: String, modifier: Modifier = Modifier) {
-    Text(
-        text = "Hello $name!",
-        modifier = modifier
-    )
-}
-
-@Preview(showBackground = true)
-@Composable
-fun GreetingPreview() {
-    CalendarAlarmTheme {
-        Greeting("Android")
     }
 }

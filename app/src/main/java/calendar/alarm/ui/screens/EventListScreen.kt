@@ -34,11 +34,10 @@ fun EventListScreen(
                 }
                 // Events
                 items(dayEvents, key = { "event_${it.event.id}" }) { row ->
-                    val event = row.event
                     val bgColor = row.colorHex?.let { Color(it.toColorInt()) } ?: Color.LightGray
                     EventItem(
-                        event = event,
-                        onToggle = { enabled -> onEventToggle(event.id, enabled) },
+                        row = row,
+                        onToggle = { enabled -> onEventToggle(row.event.id, enabled) },
                         backgroundColor = bgColor
                     )
                 }

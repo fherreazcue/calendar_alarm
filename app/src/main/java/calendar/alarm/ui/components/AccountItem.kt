@@ -28,6 +28,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.core.graphics.toColorInt
 
 import calendar.alarm.calendar.CalendarSettings
+import calendar.alarm.ui.theme.secondaryTextColor
 import calendar.alarm.ui.components.ColorPickerDialog
 import calendar.alarm.ui.components.AccountSettingsDialog
 
@@ -114,6 +115,15 @@ fun AccountItem(
                 overflow = TextOverflow.Ellipsis,
             )
         }
+
+        // Number of synced calendars in this account
+        Text(
+            text = "${accountCalendars.count { it.sync }}/${accountCalendars.size}",
+            modifier = Modifier.padding(start = 8.dp),
+            maxLines = 1,
+            style = MaterialTheme.typography.labelSmall,
+            color = secondaryTextColor(),
+        )
 
         TriStateCheckbox(
             state = masterState,

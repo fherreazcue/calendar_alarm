@@ -85,6 +85,7 @@ fun CalendarListScreen(
                 items(visibleCalendars, key = { it.id }) { cal ->
                     CalendarItem(
                         calendar = cal,
+                        ringtoneTitle = state.ringtoneTitles[cal.ringtone],
                         onSettingsChange = { onSettingsChange(listOf(it)) },
                     )
                 }

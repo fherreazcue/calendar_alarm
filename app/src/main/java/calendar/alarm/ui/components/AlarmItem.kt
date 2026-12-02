@@ -4,10 +4,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.foundation.background
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.unit.dp
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
@@ -18,6 +15,7 @@ import java.text.SimpleDateFormat
 import java.util.*
 
 import calendar.alarm.data.ScheduledAlarmEntity
+import calendar.alarm.ui.theme.secondaryTextColor
 
 @Composable
 fun AlarmItem(
@@ -30,21 +28,11 @@ fun AlarmItem(
     val start = formatter.format(Date(alarm.startTime))
     val trigger = formatter.format(Date(alarm.triggerTime))
 
-    // Add volume with vertical gradient to darker color at top and bottom
-    val volumeProportion = 0.1f
-    val darkerColor = lerp(backgroundColor, Color.Black, 0.15f)
-    val volumeBrush = Brush.verticalGradient(
-        0.00f to darkerColor,
-        volumeProportion to backgroundColor,
-        1.00f-volumeProportion to backgroundColor,
-        1.00f to darkerColor
-    )
-
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .background(volumeBrush)
-            .padding(8.dp),
+            .calendarRowBackground(backgroundColor, fillAlpha = CALENDAR_ROW_FILL_ALPHA)
+            .padding(start = CALENDAR_BAR_WIDTH + 8.dp, top = 8.dp, bottom = 8.dp, end = 8.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
     ) {
@@ -63,7 +51,8 @@ fun AlarmItem(
                 style = androidx.compose.material3.MaterialTheme.typography.bodyMedium)
             Text(text = "Event starting at $start",
                 maxLines = 1,
-                style = androidx.compose.material3.MaterialTheme.typography.labelSmall)
+                style = androidx.compose.material3.MaterialTheme.typography.labelSmall,
+                color = secondaryTextColor())
         }
         Column (
             modifier = Modifier.weight(1f),

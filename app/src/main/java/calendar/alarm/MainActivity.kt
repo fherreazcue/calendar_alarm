@@ -18,6 +18,7 @@ import android.os.Looper
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Column
 import androidx.core.content.ContextCompat
+import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.activity.viewModels
@@ -89,6 +90,8 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        // Splash screen with the logo, only for as long as start-up normally takes
+        installSplashScreen()
         super.onCreate(savedInstanceState)
 
         enableEdgeToEdge()

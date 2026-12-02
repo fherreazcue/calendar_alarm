@@ -146,18 +146,8 @@ fun AccountItem(
     if (showDialog) {
         AccountSettingsDialog(
             accountName = accountName,
-            offset = accountCalendars.first().offset,
-            allDayOffset = accountCalendars.first().allDayOffset,
-            ringtone = accountCalendars.first().ringtone,
-            onApplyToAll = { offset, allDayOffset, ringtone ->
-                onSettingsChange(accountCalendars.map { cal ->
-                    cal.copy(
-                        offset = offset ?: cal.offset,
-                        allDayOffset = allDayOffset ?: cal.allDayOffset,
-                        ringtone = ringtone ?: cal.ringtone
-                    )
-                })
-            },
+            calendars = accountCalendars,
+            onApply = { changes -> onSettingsChange(changes.applyTo(accountCalendars)) },
             onDismiss = { showDialog = false }
         )
     }

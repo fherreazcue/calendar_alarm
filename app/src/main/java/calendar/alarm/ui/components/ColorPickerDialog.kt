@@ -53,7 +53,7 @@ fun rgbToHex(red: Int, green: Int, blue: Int): String =
 private fun rgbColor(red: Int, green: Int, blue: Int) = Color(red, green, blue)
 
 /** Black or white, whichever reads better on top of [color]. */
-private fun contentColorFor(color: Color) = if (color.luminance() > 0.5f) Color.Black else Color.White
+fun readableContentColor(color: Color) = if (color.luminance() > 0.5f) Color.Black else Color.White
 
 @Composable
 fun ColorPickerDialog(
@@ -141,7 +141,7 @@ private fun ColorPreview(current: Color, selected: Color) {
                 .background(current, RoundedCornerShape(topStart = 8.dp, bottomStart = 8.dp)),
             contentAlignment = Alignment.Center,
         ) {
-            Text("Current", style = MaterialTheme.typography.labelSmall, color = contentColorFor(current))
+            Text("Current", style = MaterialTheme.typography.labelSmall, color = readableContentColor(current))
         }
         Box(
             modifier = Modifier
@@ -150,7 +150,7 @@ private fun ColorPreview(current: Color, selected: Color) {
                 .background(selected, RoundedCornerShape(topEnd = 8.dp, bottomEnd = 8.dp)),
             contentAlignment = Alignment.Center,
         ) {
-            Text("New", style = MaterialTheme.typography.labelSmall, color = contentColorFor(selected))
+            Text("New", style = MaterialTheme.typography.labelSmall, color = readableContentColor(selected))
         }
     }
 }
@@ -210,7 +210,7 @@ private fun PresetSwatch(hex: String, selected: Boolean, onClick: () -> Unit) {
                 imageVector = Icons.Default.Check,
                 contentDescription = "Selected",
                 modifier = Modifier.size(20.dp),
-                tint = contentColorFor(color),
+                tint = readableContentColor(color),
             )
         }
     }

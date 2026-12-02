@@ -7,7 +7,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.*
 import androidx.compose.runtime.remember
@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.Column
 import calendar.alarm.calendar.CalendarSettings
 import calendar.alarm.ui.components.AccountItem
 import calendar.alarm.ui.components.CalendarItem
+import calendar.alarm.ui.components.GROUP_SHADE
 import calendar.alarm.ui.components.SyncStatusBar
 import calendar.alarm.viewmodel.CalendarsUiState
 
@@ -47,6 +48,13 @@ fun CalendarListScreen(
             grouped.entries.forEach { (account, accountCalendars) ->
                 val expansionState = expandedMap[account] ?: 1
 
+                // Choose which account calendars to show
+                val visibleCalendars = when (expansionState) {
+                    0 -> emptyList()                         // Closed: show nothing
+                    1 -> accountCalendars.filter { it.sync } // Intermediate: show synced only
+                    else -> accountCalendars                 // Open: show everything
+                }
+
                 // Account header with master checkbox
                 item(key = account) {
                     // Master checkbox state
@@ -63,6 +71,7 @@ fun CalendarListScreen(
                         accountName = account,
                         accountCalendars = accountCalendars,
                         expansionState = expansionState,
+                        isLastInGroup = visibleCalendars.isEmpty(),
                         onToggleExpand = {
                             expandedMap[account] =
                             if (masterState == ToggleableState.Indeterminate) {
@@ -75,27 +84,22 @@ fun CalendarListScreen(
                     )
                 }
 
-                // Choose which account calendars to show
-                val visibleCalendars = when (expansionState) {
-                    0 -> emptyList()                         // Closed: show nothing
-                    1 -> accountCalendars.filter { it.sync } // Intermediate: show synced only
-                    else -> accountCalendars                 // Open: show everything
-                }
                 // Show selected children
-                items(visibleCalendars, key = { it.id }) { cal ->
+                itemsIndexed(visibleCalendars, key = { _, cal -> cal.id }) { index, cal ->
                     CalendarItem(
                         calendar = cal,
                         ringtoneTitle = state.ringtoneTitles[cal.ringtone],
+                        isLastInGroup = index == visibleCalendars.lastIndex,
                         onSettingsChange = { onSettingsChange(listOf(it)) },
                     )
                 }
 
             }
 
-            item { // Last volume with vertical gradient to darker color at top only
+            item { // Last volume with vertical gradient to darker color at top only, closing the last group
                 val displayColor = MaterialTheme.colorScheme.background
                 val volumeProportion = 0.1f
-                val darkerColor = lerp(displayColor, Color.Black, 0.15f)
+                val darkerColor = lerp(displayColor, Color.Black, GROUP_SHADE)
                 val volumeBrush = Brush.verticalGradient(
                     0.00f to darkerColor,
                     volumeProportion to displayColor,

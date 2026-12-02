@@ -9,7 +9,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Settings
@@ -29,7 +28,6 @@ import androidx.core.graphics.toColorInt
 
 import calendar.alarm.calendar.CalendarSettings
 import calendar.alarm.ui.theme.secondaryTextColor
-import calendar.alarm.ui.components.ColorPickerDialog
 import calendar.alarm.ui.components.AccountSettingsDialog
 
 @Composable
@@ -37,18 +35,16 @@ fun AccountItem(
     accountName: String,
     accountCalendars: List<CalendarSettings>,
     expansionState: Int,
+    /** No calendars shown under the account: shade its bottom too, closing the group. */
+    isLastInGroup: Boolean,
     onToggleExpand: () -> Unit,
     onSettingsChange: (List<CalendarSettings>) -> Unit
 ) {
-    var showColorPicker by rememberSaveable { mutableStateOf(false) }
     var showDialog by rememberSaveable { mutableStateOf(false) }
 
-    val colors = accountCalendars.map { Color(it.colorHex.toColorInt()) }.distinct()
-    val brush = if (colors.size == 1) {
-        Brush.verticalGradient(listOf(colors.first(), colors.first()))
-    } else {
-        Brush.horizontalGradient(colors)
-    }
+    // One step in the bar per synced calendar, in list order (all calendars if none synced)
+    val barCalendars = accountCalendars.filter { it.sync }.ifEmpty { accountCalendars }
+    val colors = barCalendars.map { Color(it.colorHex.toColorInt()) }
 
     val masterState = remember(accountCalendars) {
         val allOn = accountCalendars.all { it.sync }
@@ -60,20 +56,38 @@ fun AccountItem(
         }
     }
 
-    // Add volume with vertical gradient to darker color at top only
+    // Add volume with vertical gradient to darker color: stronger shading at the top,
+    // separating account groups, and at the bottom too if no calendars are shown below
     val displayColor = MaterialTheme.colorScheme.background
     val volumeProportion = 0.1f
-    val darkerColor = lerp(displayColor, Color.Black, 0.15f)
-    val volumeBrush = Brush.verticalGradient(
-        0.00f to darkerColor,
-        volumeProportion to displayColor,
-    )
+    val darkerColor = lerp(displayColor, Color.Black, GROUP_SHADE)
+    val volumeBrush = if (isLastInGroup) {
+        Brush.verticalGradient(
+            0.00f to darkerColor,
+            volumeProportion to displayColor,
+            1.00f - volumeProportion to displayColor,
+            1.00f to darkerColor,
+        )
+    } else {
+        Brush.verticalGradient(
+            0.00f to darkerColor,
+            volumeProportion to displayColor,
+        )
+    }
 
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .padding(0.dp)
             .background(volumeBrush)
+            // Bar as wide as the calendars' indent, ending where their bars start.
+            // Shaded like the row itself
+            .calendarBar(
+                colors,
+                width = CALENDAR_INDENT,
+                topShade = GROUP_SHADE,
+                bottomShade = if (isLastInGroup) GROUP_SHADE else 0f,
+            )
             .clickable { onToggleExpand() },
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
@@ -81,22 +95,8 @@ fun AccountItem(
         Row(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier.weight(1f)
-                .padding(8.dp)
+                .padding(start = CALENDAR_INDENT + 4.dp, top = 8.dp, bottom = 8.dp, end = 8.dp)
             ) {
-
-            Spacer(modifier = Modifier.width(8.dp))
-
-            Box(
-                modifier = Modifier
-                    .size(28.dp)
-                    .border(
-                        width = 1.dp,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        shape = androidx.compose.foundation.shape.CircleShape
-                    )
-                    .background(brush, shape = androidx.compose.foundation.shape.CircleShape)
-                    .clickable { showColorPicker = true }
-            )
 
             IconButton(onClick = { showDialog = true }) {
                 Icon(Icons.Default.Settings, contentDescription = "Account Settings")
@@ -131,16 +131,6 @@ fun AccountItem(
                 val newValue = masterState != ToggleableState.On
                 onSettingsChange(accountCalendars.map { it.copy(sync = newValue) })
             }
-        )
-    }
-    if (showColorPicker) {
-        ColorPickerDialog(
-            currentColor = accountCalendars.first().colorHex,
-            onColorSelected = { newColor ->
-                onSettingsChange(accountCalendars.map { it.copy(colorHex = newColor) })
-                showColorPicker = false
-            },
-            onDismiss = { showColorPicker = false }
         )
     }
     if (showDialog) {

@@ -4,7 +4,7 @@ import androidx.room.Entity
 import androidx.room.PrimaryKey
 import calendar.alarm.calendar.CalendarSettings
 
-const val DEFAULT_CALENDAR_COLOR = "#EEFFFF"
+const val DEFAULT_CALENDAR_COLOR = "#AAFFEE"
 
 private const val LEGACY_DEFAULT_CALENDAR_COLOR = "#11aaccee"
 

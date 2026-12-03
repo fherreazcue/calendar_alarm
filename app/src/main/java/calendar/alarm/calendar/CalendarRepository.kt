@@ -7,7 +7,6 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import kotlin.collections.map
 
 import calendar.alarm.data.CalendarSettingsEntity
 import calendar.alarm.data.EventSettingsEntity
@@ -94,7 +93,6 @@ class CalendarRepository(
             calendarName = event.calendarName,
             // User configuration
             alarmEnabled = event.alarmEnabled,
-            alarmOffset = event.offset,
             ringtone = event.ringtone,
             snoozeCount = event.snoozeCount,
         )
@@ -168,7 +166,6 @@ class CalendarRepository(
                     calendarName = calName,
                     // User configuration
                     alarmEnabled = existingEvent?.alarmEnabled ?: true,
-                    alarmOffset = existingEvent?.offset ?: 0,
                     ringtone = existingEvent?.ringtone ?: calRingtone,
                     snoozeCount = existingEvent?.snoozeCount ?: 0,
                 )

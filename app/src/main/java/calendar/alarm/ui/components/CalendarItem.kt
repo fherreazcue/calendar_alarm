@@ -23,7 +23,6 @@ import androidx.core.graphics.toColorInt
 
 import calendar.alarm.calendar.CalendarSettings
 import calendar.alarm.ui.theme.secondaryTextColor
-import calendar.alarm.ui.components.CalendarSettingsDialog
 
 private const val UNSYNCED_FILL_ALPHA = 0.15f
 private const val UNSYNCED_BAR_ALPHA = 0.5f

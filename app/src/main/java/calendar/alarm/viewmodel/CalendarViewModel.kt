@@ -108,8 +108,6 @@ class CalendarViewModel(
         }
     }
 
-    fun updateCalendar(setting: CalendarSettings) = updateCalendars(listOf(setting))
-
     /** Saves all changed calendars, then syncs alarms once. */
     fun updateCalendars(settings: List<CalendarSettings>) {
         if (settings.isEmpty()) return

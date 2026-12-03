@@ -6,7 +6,6 @@ import android.media.RingtoneManager
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.compose.material3.MaterialTheme
 import android.app.NotificationManager
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.launch
@@ -14,6 +13,7 @@ import kotlinx.coroutines.launch
 import calendar.alarm.app
 import calendar.alarm.calendar.CalendarEvent
 import calendar.alarm.ui.screens.AlarmActivityScreen
+import calendar.alarm.ui.theme.CalendarAlarmTheme
 import androidx.core.net.toUri
 
 class AlarmActivity : ComponentActivity() {
@@ -49,7 +49,7 @@ class AlarmActivity : ComponentActivity() {
         val offset = intent.getIntExtra("offset", 5)
 
         setContent {
-            MaterialTheme {
+            CalendarAlarmTheme {
                 AlarmActivityScreen(
                     title = title,
                     onDismiss = { dismissAlarm(notificationId) },
@@ -90,7 +90,6 @@ class AlarmActivity : ComponentActivity() {
             calendarId = -42,
             calendarName = "Snooze",
             alarmEnabled = true,
-            offset = 0,
             ringtone = ringtone,
             snoozeCount = snoozeCount + 1,
         )

@@ -10,20 +10,20 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.*
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
-import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.unit.dp
-import kotlin.collections.forEach
 import androidx.compose.foundation.layout.Column
 import calendar.alarm.calendar.CalendarSettings
+import calendar.alarm.ui.components.AccountExpansion
 import calendar.alarm.ui.components.AccountItem
 import calendar.alarm.ui.components.CalendarItem
 import calendar.alarm.ui.components.GROUP_SHADE
 import calendar.alarm.ui.components.SyncStatusBar
+import calendar.alarm.ui.components.syncState
 import calendar.alarm.viewmodel.CalendarsUiState
 
 @Composable
@@ -35,50 +35,27 @@ fun CalendarListScreen(
     // Group calendars by account
     val grouped = calendars.groupBy { it.accountName }
 
-    // Collapsed state of calendar groups
-    val expandedMap = remember { mutableStateMapOf<String, Int>() }
-    grouped.keys.forEach { account ->
-        if (!expandedMap.containsKey(account)) expandedMap[account] = 1 // default intermediate
-    }
+    // How much of each account is shown (kept across rotation), "synced only" by default
+    var expansions by rememberSaveable { mutableStateOf(mapOf<String, AccountExpansion>()) }
 
     Column {
         SyncStatusBar(message = state.statusMessage, lastSynced = state.lastSynced)
 
         LazyColumn {
             grouped.entries.forEach { (account, accountCalendars) ->
-                val expansionState = expandedMap[account] ?: 1
-
-                // Choose which account calendars to show
-                val visibleCalendars = when (expansionState) {
-                    0 -> emptyList()                         // Closed: show nothing
-                    1 -> accountCalendars.filter { it.sync } // Intermediate: show synced only
-                    else -> accountCalendars                 // Open: show everything
-                }
+                val expansion = expansions[account] ?: AccountExpansion.DEFAULT
+                val visibleCalendars = expansion.visibleCalendars(accountCalendars)
 
                 // Account header with master checkbox
                 item(key = account) {
-                    // Master checkbox state
-                    val masterState = remember(accountCalendars) {
-                        val allOn = accountCalendars.all { it.sync }
-                        val allOff = accountCalendars.none { it.sync }
-                        when {
-                            allOn -> ToggleableState.On
-                            allOff -> ToggleableState.Off
-                            else -> ToggleableState.Indeterminate
-                        }
-                    }
                     AccountItem(
                         accountName = account,
                         accountCalendars = accountCalendars,
-                        expansionState = expansionState,
+                        expansion = expansion,
                         isLastInGroup = visibleCalendars.isEmpty(),
                         onToggleExpand = {
-                            expandedMap[account] =
-                            if (masterState == ToggleableState.Indeterminate) {
-                                (expansionState + 1) % 3
-                            } else {
-                                if(expansionState < 2) 2 else 0
-                            }
+                            expansions = expansions +
+                                (account to expansion.next(accountCalendars.syncState()))
                         },
                         onSettingsChange = onSettingsChange
                     )

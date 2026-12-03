@@ -32,7 +32,6 @@ import androidx.work.WorkManager
 import androidx.work.ExistingPeriodicWorkPolicy
 import java.util.concurrent.TimeUnit
 
-import calendar.alarm.calendar.CalendarRepository
 import calendar.alarm.calendar.RingtoneNames
 import calendar.alarm.ui.screens.EventListScreen
 import calendar.alarm.ui.screens.CalendarListScreen
@@ -45,10 +44,9 @@ class MainActivity : ComponentActivity() {
     private val viewModel by viewModels<CalendarViewModel>{
         object : androidx.lifecycle.ViewModelProvider.Factory {
             override fun <T : androidx.lifecycle.ViewModel> create(modelClass: Class<T>): T {
-                val repo = CalendarRepository(applicationContext)
                 val ringtoneNames = RingtoneNames(applicationContext)
                 @Suppress("UNCHECKED_CAST")
-                return CalendarViewModel(repo, ringtoneNames) as T
+                return CalendarViewModel(app.repository, ringtoneNames) as T
             }
         }
     }

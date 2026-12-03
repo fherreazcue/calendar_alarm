@@ -16,7 +16,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.TriStateCheckbox
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.graphics.Brush
@@ -28,13 +27,12 @@ import androidx.core.graphics.toColorInt
 
 import calendar.alarm.calendar.CalendarSettings
 import calendar.alarm.ui.theme.secondaryTextColor
-import calendar.alarm.ui.components.AccountSettingsDialog
 
 @Composable
 fun AccountItem(
     accountName: String,
     accountCalendars: List<CalendarSettings>,
-    expansionState: Int,
+    expansion: AccountExpansion,
     /** No calendars shown under the account: shade its bottom too, closing the group. */
     isLastInGroup: Boolean,
     onToggleExpand: () -> Unit,
@@ -46,15 +44,7 @@ fun AccountItem(
     val barCalendars = accountCalendars.filter { it.sync }.ifEmpty { accountCalendars }
     val colors = barCalendars.map { Color(it.colorHex.toColorInt()) }
 
-    val masterState = remember(accountCalendars) {
-        val allOn = accountCalendars.all { it.sync }
-        val allOff = accountCalendars.all { !it.sync }
-        when {
-            allOn -> ToggleableState.On
-            allOff -> ToggleableState.Off
-            else -> ToggleableState.Indeterminate
-        }
-    }
+    val masterState = accountCalendars.syncState()
 
     // Add volume with vertical gradient to darker color: stronger shading at the top,
     // separating account groups, and at the bottom too if no calendars are shown below
@@ -104,13 +94,8 @@ fun AccountItem(
 
             Spacer(modifier = Modifier.width(8.dp))
 
-            val caret = when (expansionState) {
-                0 -> "▶"    // Closed: show nothing
-                1 -> "◢"    // Intermediate: show synced only
-                else -> "▼" // Open: show everything
-            }
             Text(
-                text = "$caret  $accountName",
+                text = "${expansion.caret}  $accountName",
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )

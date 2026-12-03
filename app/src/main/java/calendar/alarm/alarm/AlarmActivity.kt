@@ -11,7 +11,7 @@ import android.app.NotificationManager
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.launch
 
-import calendar.alarm.calendar.CalendarRepository
+import calendar.alarm.app
 import calendar.alarm.calendar.CalendarEvent
 import calendar.alarm.ui.screens.AlarmActivityScreen
 import androidx.core.net.toUri
@@ -80,8 +80,8 @@ class AlarmActivity : ComponentActivity() {
         val ringtone = intent.getStringExtra("ringtone") ?: "default"
         val snoozeTriggerTime = System.currentTimeMillis() + (minutes * 60 * 1000)
         val snoozeId = if (origEventID > 0) -origEventID else origEventID - 100
-        val repo = CalendarRepository(applicationContext)
-        val scheduler = AlarmScheduler(applicationContext)
+        val repo = app.repository
+        val scheduler = app.alarmScheduler
         val snoozeEvent = CalendarEvent(
             id = snoozeId,
             title = "Snoozed - $title".replace("Snoozed - Snoozed - ", "Snoozed - "),

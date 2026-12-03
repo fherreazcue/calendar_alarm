@@ -5,6 +5,8 @@ import android.content.Context
 import android.provider.CalendarContract
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlin.collections.map
 
 import calendar.alarm.data.CalendarSettingsEntity
@@ -19,15 +21,20 @@ import calendar.alarm.data.toCalendarEvent
 import calendar.alarm.alarm.AlarmScheduler
 import calendar.alarm.alarm.SchedulerAction
 
-class CalendarRepository(private val context: Context) {
+/** Use the shared instance (Context.app.repository) rather than creating new ones. */
+class CalendarRepository(
+    private val context: Context,
+    private val scheduler: AlarmScheduler,
+) {
 
     private val dao = DatabaseProvider.getDatabase(context).settingsDao()
-    private val scheduler = AlarmScheduler(context)
+    // Syncs can be started by the app and the background worker at the same time
+    private val syncMutex = Mutex()
     private val syncStatus = SyncStatusStore(context)
 
     fun observeLastSynced(): kotlinx.coroutines.flow.Flow<Long?> = syncStatus.lastSynced
 
-    suspend fun syncAlarmsWithCalendar() {
+    suspend fun syncAlarmsWithCalendar() = syncMutex.withLock {
         val calendars = getCalendars()
         val events = getEvents()
         val alarmsEnd = System.currentTimeMillis() + ALARMS_WINDOW_DAYS * DAY_MILLIS

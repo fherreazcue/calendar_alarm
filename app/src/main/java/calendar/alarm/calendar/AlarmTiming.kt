@@ -1,5 +1,9 @@
 package calendar.alarm.calendar
 
+import java.time.Instant
+import java.time.ZoneId
+import java.time.ZoneOffset
+
 const val DEFAULT_ALL_DAY_OFFSET_MINUTES = 4 * 60
 
 const val DAY_MILLIS = 24 * 60 * 60 * 1000L
@@ -15,6 +19,19 @@ fun alarmOffsetMinutes(event: CalendarEvent, calendar: CalendarSettings?): Int =
     } else {
         calendar?.offset ?: 0
     }
+
+/**
+ * The calendar stores all-day events at midnight UTC of their date. Returns local midnight
+ * of that date instead, so they fall on the right day and their alarms ring at the right
+ * local time also in summer time (and in timezones other than UTC).
+ */
+fun allDayUtcToLocal(utcMillis: Long, zone: ZoneId = ZoneId.systemDefault()): Long =
+    Instant.ofEpochMilli(utcMillis)
+        .atZone(ZoneOffset.UTC)
+        .toLocalDate()
+        .atStartOfDay(zone)
+        .toInstant()
+        .toEpochMilli()
 
 /** Time (epoch millis) at which the event's alarm should ring. */
 fun alarmTriggerTime(event: CalendarEvent, calendar: CalendarSettings?): Long =

@@ -118,11 +118,14 @@ class CalendarRepository(
         val events = mutableListOf<CalendarEvent>()
 
         // Query upcoming events
-        // Only use event instances from now until EVENTS_WINDOW_DAYS from now
+        // Only use event instances from now until EVENTS_WINDOW_DAYS from now.
+        // All-day events are stored in UTC, so query from a day earlier and filter on their
+        // local start below (west of UTC, tomorrow's all-day events start "before now" in UTC)
         val now = System.currentTimeMillis()
+        val queryFrom = now - DAY_MILLIS
         val until = now + EVENTS_WINDOW_DAYS * DAY_MILLIS
         val builder = CalendarContract.Instances.CONTENT_URI.buildUpon()
-        ContentUris.appendId(builder, now)
+        ContentUris.appendId(builder, queryFrom)
         ContentUris.appendId(builder, until)
         val uri = builder.build()
         val projection = arrayOf(
@@ -137,7 +140,7 @@ class CalendarRepository(
             uri,
             projection,
             "${CalendarContract.Instances.BEGIN} >= ?",
-            arrayOf(now.toString()),
+            arrayOf(queryFrom.toString()),
             CalendarContract.Instances.BEGIN + " ASC"
         )
 
@@ -150,6 +153,10 @@ class CalendarRepository(
             val calIdIdx = it.getColumnIndex(CalendarContract.Instances.CALENDAR_ID)
             val allDayIdx = it.getColumnIndex(CalendarContract.Instances.ALL_DAY)
             while (it.moveToNext()) {
+                val isAllDay = it.getInt(allDayIdx) == 1
+                val startTime = it.getLong(startIdx).let { t -> if (isAllDay) allDayUtcToLocal(t) else t }
+                val endTime = it.getLong(endIdx).let { t -> if (isAllDay) allDayUtcToLocal(t) else t }
+                if (startTime < now) continue
                 val calId = it.getLong(calIdIdx)
                 val eventId = it.getLong(idIdx)
                 val calName = existingCalendarsMap[calId]?.nickname ?: "Unknown"
@@ -159,9 +166,9 @@ class CalendarRepository(
                     // Event identity
                     eventId = eventId,
                     eventTitle = it.getString(titleIdx) ?: "",
-                    eventStartTime = it.getLong(startIdx),
-                    eventEndTime = it.getLong(endIdx),
-                    isAllDay = it.getInt(allDayIdx) == 1,
+                    eventStartTime = startTime,
+                    eventEndTime = endTime,
+                    isAllDay = isAllDay,
                     calendarId = calId,
                     calendarName = calName,
                     // User configuration

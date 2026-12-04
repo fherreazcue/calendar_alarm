@@ -1,132 +1,88 @@
 package calendar.alarm.ui.components
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.ui.unit.dp
-import android.app.Activity
-import android.content.Intent
-import android.media.RingtoneManager
-import android.net.Uri
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.clickable
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Notifications
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
 
+import calendar.alarm.calendar.AccountSettingsChanges
+import calendar.alarm.calendar.CalendarSettings
+import calendar.alarm.calendar.commonValue
+
+private const val MIXED = "mixed"
+
+/**
+ * Settings shared by all calendars of an account. Fields start from the value the calendars
+ * have in common (or show "mixed"), and only the fields the user changes are applied.
+ */
 @Composable
 fun AccountSettingsDialog(
     accountName: String,
-    offset: Int?,
-    allDayOffset: Int?,
-    ringtone: String?,
-    onApplyToAll: (Int?, Int?, String?) -> Unit,
+    calendars: List<CalendarSettings>,
+    onApply: (AccountSettingsChanges) -> Unit,
     onDismiss: () -> Unit
 ) {
-    val context = LocalContext.current
-    var offsetText by remember { mutableStateOf(offset?.toString() ?: "") }
-    var allDayOffsetText by remember { mutableStateOf(allDayOffset?.toString() ?: "") }
-    var ringtoneUriString by remember { mutableStateOf(ringtone ?: "default") }
+    val count = calendars.size
+    val initialOffsetText = calendars.commonValue { it.offset }?.toString() ?: ""
+    val initialAllDayOffsetText = calendars.commonValue { it.allDayOffset }?.toString() ?: ""
+    val initialRingtone = calendars.commonValue { it.ringtone }
 
-    // Helper to get a human-readable name for the URI
-    val ringtoneName = remember(ringtoneUriString) {
-        if (ringtoneUriString == "default" || ringtoneUriString.isEmpty()) {
-            "Default Alarm"
-        } else {
-            try {
-                val uri = Uri.parse(ringtoneUriString)
-                RingtoneManager.getRingtone(context, uri)?.getTitle(context) ?: "Unknown Tone"
-            } catch (e: Exception) {
-                "Default Alarm"
-            }
-        }
-    }
-
-    val ringtonePickerLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.StartActivityForResult()
-    ) { result ->
-        if (result.resultCode == Activity.RESULT_OK) {
-            val uri = result.data?.getParcelableExtra<Uri>(RingtoneManager.EXTRA_RINGTONE_PICKED_URI)
-            if (uri != null) {
-                ringtoneUriString = uri.toString()
-            }
-        }
-    }
+    var newColorHex by rememberSaveable { mutableStateOf<String?>(null) }
+    var offsetText by rememberSaveable { mutableStateOf(initialOffsetText) }
+    var allDayOffsetText by rememberSaveable { mutableStateOf(initialAllDayOffsetText) }
+    var ringtone by rememberSaveable { mutableStateOf(initialRingtone) }
+    var showColorPicker by rememberSaveable { mutableStateOf(false) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(accountName) },
+        title = { Text("Account settings") },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text("Apply settings to all calendars in this account")
-
-                TextField(
-                    value = offsetText,
-                    onValueChange = { offsetText = it },
-                    label = { Text("Alarm offset (min)") }
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                SettingsHeader(
+                    primary = accountName,
+                    secondary = if (count == 1) "1 calendar" else "$count calendars",
                 )
 
-                TextField(
-                    value = allDayOffsetText,
-                    onValueChange = { allDayOffsetText = it },
-                    label = { Text("Alarm offset for all day events (min)") }
+                ColorButton(
+                    colorHexes = newColorHex?.let { listOf(it) } ?: calendars.map { it.colorHex },
+                    onClick = { showColorPicker = true },
                 )
 
-                // Ringtone Selector
-                OutlinedTextField(
-                    value = ringtoneName,
-                    onValueChange = { },
-                    label = { Text("Ringtone") },
-                    readOnly = true,
-                    trailingIcon = {
-                        Icon(Icons.Default.Notifications, contentDescription = "Select Ringtone")
-                    },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable {
-                            val intent = Intent(RingtoneManager.ACTION_RINGTONE_PICKER).apply {
-                                putExtra(
-                                    RingtoneManager.EXTRA_RINGTONE_TYPE,
-                                    RingtoneManager.TYPE_ALARM
-                                )
-                                putExtra(RingtoneManager.EXTRA_RINGTONE_TITLE, "Select Alarm Sound")
-                                putExtra(
-                                    RingtoneManager.EXTRA_RINGTONE_EXISTING_URI,
-                                    Uri.parse(ringtoneUriString)
-                                )
-                                putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_DEFAULT, true)
-                                putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_SILENT, false)
-                            }
-                            ringtonePickerLauncher.launch(intent)
-                        },
-                    enabled = false, // Disable typing but keep clickable via Modifier
-                    colors = OutlinedTextFieldDefaults.colors(
-                        disabledTextColor = MaterialTheme.colorScheme.onSurface,
-                        disabledLabelColor = MaterialTheme.colorScheme.onSurface,
-                        disabledBorderColor = MaterialTheme.colorScheme.outline,
-                        disabledTrailingIconColor = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+                AlarmOffsetsFieldset(
+                    offsetText = offsetText,
+                    onOffsetChange = { offsetText = it },
+                    allDayOffsetText = allDayOffsetText,
+                    onAllDayOffsetChange = { allDayOffsetText = it },
+                    offsetPlaceholder = MIXED.takeIf { initialOffsetText.isEmpty() },
+                    allDayOffsetPlaceholder = MIXED.takeIf { initialAllDayOffsetText.isEmpty() },
                 )
+
+                RingtoneSelector(ringtone = ringtone, onRingtoneChange = { ringtone = it })
             }
         },
         confirmButton = {
             TextButton(
                 onClick = {
-                    val offsetValue = offsetText.toIntOrNull()
-                    val allDayOffsetValue = allDayOffsetText.toIntOrNull()
-                    onApplyToAll(
-                        offsetValue,
-                        allDayOffsetValue,
-                        ringtoneUriString,
+                    onApply(
+                        AccountSettingsChanges(
+                            colorHex = newColorHex,
+                            offset = offsetText.takeIf { it != initialOffsetText }?.toIntOrNull(),
+                            allDayOffset = allDayOffsetText
+                                .takeIf { it != initialAllDayOffsetText }?.toIntOrNull(),
+                            ringtone = ringtone.takeIf { it != initialRingtone },
+                        )
                     )
                     onDismiss()
                 }
             ) {
-                Text("Apply")
+                Text(if (count == 1) "Apply" else "Apply to all $count")
             }
         },
         dismissButton = {
@@ -135,4 +91,15 @@ fun AccountSettingsDialog(
             }
         }
     )
+
+    if (showColorPicker) {
+        ColorPickerDialog(
+            currentColor = newColorHex ?: calendars.first().colorHex,
+            onColorSelected = {
+                newColorHex = it
+                showColorPicker = false
+            },
+            onDismiss = { showColorPicker = false },
+        )
+    }
 }

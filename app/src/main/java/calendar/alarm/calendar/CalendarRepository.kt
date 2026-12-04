@@ -5,41 +5,48 @@ import android.content.Context
 import android.provider.CalendarContract
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.first
-import kotlin.collections.map
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 import calendar.alarm.data.CalendarSettingsEntity
 import calendar.alarm.data.EventSettingsEntity
 import calendar.alarm.data.ScheduledAlarmEntity
 import calendar.alarm.data.DatabaseProvider
+import calendar.alarm.data.SyncStatusStore
+import calendar.alarm.data.DEFAULT_CALENDAR_COLOR
+import calendar.alarm.data.toOpaqueColorHex
 import calendar.alarm.data.toCalendarSettings
 import calendar.alarm.data.toCalendarEvent
 import calendar.alarm.alarm.AlarmScheduler
 import calendar.alarm.alarm.SchedulerAction
 
-class CalendarRepository(private val context: Context) {
+/** Use the shared instance (Context.app.repository) rather than creating new ones. */
+class CalendarRepository(
+    private val context: Context,
+    private val scheduler: AlarmScheduler,
+) {
 
     private val dao = DatabaseProvider.getDatabase(context).settingsDao()
-    private val scheduler = AlarmScheduler(context)
+    // Syncs can be started by the app and the background worker at the same time
+    private val syncMutex = Mutex()
+    private val syncStatus = SyncStatusStore(context)
 
-    suspend fun syncAlarmsWithCalendar() {
+    fun observeLastSynced(): kotlinx.coroutines.flow.Flow<Long?> = syncStatus.lastSynced
+
+    suspend fun syncAlarmsWithCalendar() = syncMutex.withLock {
         val calendars = getCalendars()
         val events = getEvents()
-        val alarmsEnd = System.currentTimeMillis() + (3 * 24 * 60 * 60 * 1000L) // 3 days from now
+        val alarmsEnd = System.currentTimeMillis() + ALARMS_WINDOW_DAYS * DAY_MILLIS
         val currentAlarms = observeScheduledAlarms().first()
         val currentAlarmsIds = currentAlarms.map { it.eventId }.toMutableSet()
         events.forEach { event ->
             val parentCalendar = calendars.find { it.id == event.calendarId }
-            val isSyncEnabled = parentCalendar?.sync == true || event.calendarId == -42L
+            val isSyncEnabled = parentCalendar?.sync == true || event.calendarId == SNOOZE_CALENDAR_ID
             if (isSyncEnabled && event.alarmEnabled && event.startTime < alarmsEnd) {
                 // Find the offset from the matching calendar
-                val cal = calendars.find { it.id == event.calendarId }
-                val offset = if(event.isAllDay) {
-                    cal?.allDayOffset ?: (4 * 60)
-                } else {
-                    cal?.offset ?: 0
-                }
+                val offset = alarmOffsetMinutes(event, parentCalendar)
 
-                val result = scheduler.scheduleAlarm(event, offset)
+                val result = scheduler.scheduleAlarm(event, offset, snoozeMinutes(parentCalendar))
                 when (result) {
                     is SchedulerAction.Scheduled -> insertScheduledAlarm(result.entity)
                     is SchedulerAction.Cancelled -> deleteScheduledAlarm(result.eventId)
@@ -54,7 +61,7 @@ class CalendarRepository(private val context: Context) {
         currentAlarmsIds.forEach { orphanId ->
             val alarm = currentAlarms.find { it.eventId == orphanId }
             if (alarm != null) {
-                if (alarm.calendarId == -42L && alarm.triggerTime > System.currentTimeMillis()) {
+                if (alarm.calendarId == SNOOZE_CALENDAR_ID && alarm.triggerTime > System.currentTimeMillis()) {
                     return@forEach
                 }
                 val orphanedEvent = CalendarEvent(
@@ -71,6 +78,7 @@ class CalendarRepository(private val context: Context) {
                 deleteScheduledAlarm(orphanId)
             }
         }
+        syncStatus.markSynced()
     }
 
     suspend fun saveEventSettings(event: CalendarEvent){
@@ -85,7 +93,6 @@ class CalendarRepository(private val context: Context) {
             calendarName = event.calendarName,
             // User configuration
             alarmEnabled = event.alarmEnabled,
-            alarmOffset = event.offset,
             ringtone = event.ringtone,
             snoozeCount = event.snoozeCount,
         )
@@ -111,11 +118,14 @@ class CalendarRepository(private val context: Context) {
         val events = mutableListOf<CalendarEvent>()
 
         // Query upcoming events
-        // Only use event instances from now until 14 days from now
+        // Only use event instances from now until EVENTS_WINDOW_DAYS from now.
+        // All-day events are stored in UTC, so query from a day earlier and filter on their
+        // local start below (west of UTC, tomorrow's all-day events start "before now" in UTC)
         val now = System.currentTimeMillis()
-        val until = now + 14 * (24 * 60 * 60 * 1000L)
+        val queryFrom = now - DAY_MILLIS
+        val until = now + EVENTS_WINDOW_DAYS * DAY_MILLIS
         val builder = CalendarContract.Instances.CONTENT_URI.buildUpon()
-        ContentUris.appendId(builder, now)
+        ContentUris.appendId(builder, queryFrom)
         ContentUris.appendId(builder, until)
         val uri = builder.build()
         val projection = arrayOf(
@@ -130,7 +140,7 @@ class CalendarRepository(private val context: Context) {
             uri,
             projection,
             "${CalendarContract.Instances.BEGIN} >= ?",
-            arrayOf(now.toString()),
+            arrayOf(queryFrom.toString()),
             CalendarContract.Instances.BEGIN + " ASC"
         )
 
@@ -143,6 +153,10 @@ class CalendarRepository(private val context: Context) {
             val calIdIdx = it.getColumnIndex(CalendarContract.Instances.CALENDAR_ID)
             val allDayIdx = it.getColumnIndex(CalendarContract.Instances.ALL_DAY)
             while (it.moveToNext()) {
+                val isAllDay = it.getInt(allDayIdx) == 1
+                val startTime = it.getLong(startIdx).let { t -> if (isAllDay) allDayUtcToLocal(t) else t }
+                val endTime = it.getLong(endIdx).let { t -> if (isAllDay) allDayUtcToLocal(t) else t }
+                if (startTime < now) continue
                 val calId = it.getLong(calIdIdx)
                 val eventId = it.getLong(idIdx)
                 val calName = existingCalendarsMap[calId]?.nickname ?: "Unknown"
@@ -152,14 +166,13 @@ class CalendarRepository(private val context: Context) {
                     // Event identity
                     eventId = eventId,
                     eventTitle = it.getString(titleIdx) ?: "",
-                    eventStartTime = it.getLong(startIdx),
-                    eventEndTime = it.getLong(endIdx),
-                    isAllDay = it.getInt(allDayIdx) == 1,
+                    eventStartTime = startTime,
+                    eventEndTime = endTime,
+                    isAllDay = isAllDay,
                     calendarId = calId,
                     calendarName = calName,
                     // User configuration
                     alarmEnabled = existingEvent?.alarmEnabled ?: true,
-                    alarmOffset = existingEvent?.offset ?: 0,
                     ringtone = existingEvent?.ringtone ?: calRingtone,
                     snoozeCount = existingEvent?.snoozeCount ?: 0,
                 )
@@ -171,7 +184,7 @@ class CalendarRepository(private val context: Context) {
 
         // Find events for snoozed alarms
         val snoozeEvents = existingEventsMap.filter {
-            it.value.calendarId == -42L
+            it.value.calendarId == SNOOZE_CALENDAR_ID
             && it.value.startTime > now
         }
         // Add snoozed events to list
@@ -188,6 +201,10 @@ class CalendarRepository(private val context: Context) {
         return events
     }
 
+    suspend fun saveCalendarSettings(settings: List<CalendarSettings>) {
+        settings.forEach { saveCalendarSetting(it) }
+    }
+
     suspend fun saveCalendarSetting(setting: CalendarSettings) {
         dao.insertCalendar(
             CalendarSettingsEntity(
@@ -197,7 +214,7 @@ class CalendarRepository(private val context: Context) {
                 accountType = setting.accountType,
                 sync = setting.sync,
                 nickname = setting.nickname,
-                colorHex = setting.colorHex,
+                colorHex = setting.colorHex.toOpaqueColorHex(),
                 ringtone = setting.ringtone,
                 offset = setting.offset,
                 allDayOffset = setting.allDayOffset,
@@ -252,7 +269,7 @@ class CalendarRepository(private val context: Context) {
                     // User configuration
                     sync = existingSetting?.sync ?: true,
                     nickname = existingSetting?.nickname ?: calendarName,
-                    colorHex = existingSetting?.colorHex ?: "#11aaccee",
+                    colorHex = existingSetting?.colorHex?.toOpaqueColorHex() ?: DEFAULT_CALENDAR_COLOR,
                     ringtone = existingSetting?.ringtone ?: "default",
                     offset = existingSetting?.offset ?: 5,
                     allDayOffset = existingSetting?.allDayOffset ?: (4 * 60),

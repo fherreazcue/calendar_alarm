@@ -1,67 +1,92 @@
 package calendar.alarm.ui.components
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.foundation.background
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.material3.Switch
-import java.text.SimpleDateFormat
-import java.util.*
 
-import calendar.alarm.calendar.CalendarEvent
+import calendar.alarm.ui.eventAlarmLabel
+import calendar.alarm.ui.eventTimeRange
+import calendar.alarm.ui.theme.secondaryTextColor
+import calendar.alarm.viewmodel.EventRow
+
+private const val FILL_ALPHA_ENABLED = CALENDAR_ROW_FILL_ALPHA
+private const val FILL_ALPHA_DISABLED = 0.15f
+private const val BAR_ALPHA_DISABLED = 0.5f
+private const val SWITCH_SCALE = 0.75f
 
 @Composable
 fun EventItem(
-    event: CalendarEvent,
+    row: EventRow,
     onToggle: (Boolean) -> Unit,
     backgroundColor: Color,
     modifier: Modifier = Modifier
 ) {
-    val formatter = SimpleDateFormat("HH:mm", Locale.getDefault())
-    val start = formatter.format(Date(event.startTime))
-    val finish = formatter.format(Date(event.endTime))
+    val event = row.event
+    val enabled = event.alarmEnabled
 
-    // Make the background colour slightly transparent if the alarm is disabled
-    val baseAlpha = if (event.alarmEnabled) 1.0f else 0.5f
-    val displayColor = backgroundColor.copy(alpha = backgroundColor.alpha * baseAlpha)
-    // Add volume with vertical gradient to darker color at top and bottom
-    val volumeProportion = 0.1f
-    val darkerColor = lerp(displayColor, Color.Black, 0.15f)
-    val volumeBrush = Brush.verticalGradient(
-        0.00f to darkerColor,
-        volumeProportion to displayColor,
-        1.00f-volumeProportion to displayColor,
-        1.00f to darkerColor
-    )
+    val secondary = secondaryTextColor()
 
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .background(volumeBrush)
-            .padding(8.dp),
-        horizontalArrangement = Arrangement.SpaceBetween
+            // Translucent fill and opaque bar, both more transparent if the alarm is disabled
+            .calendarRowBackground(
+                color = backgroundColor,
+                fillAlpha = if (enabled) FILL_ALPHA_ENABLED else FILL_ALPHA_DISABLED,
+                barAlpha = if (enabled) 1f else BAR_ALPHA_DISABLED,
+            )
+            .padding(start = CALENDAR_BAR_WIDTH + 8.dp, top = 8.dp, bottom = 8.dp, end = 8.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Column (modifier = Modifier.weight(1f)){
-            Text(text = event.title,
+        // Left: title and calendar
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = event.title,
                 maxLines = 1,
-                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-                style = androidx.compose.material3.MaterialTheme.typography.bodyLarge)
-            Text(text = "$start-$finish",
+                overflow = TextOverflow.Ellipsis,
+                style = MaterialTheme.typography.bodyLarge
+            )
+            Text(
+                text = event.calendarName,
                 maxLines = 1,
-                style = androidx.compose.material3.MaterialTheme.typography.bodyMedium)
-            Text(text = event.calendarName,
+                overflow = TextOverflow.Ellipsis,
+                style = MaterialTheme.typography.labelSmall,
+                color = secondary,
+            )
+        }
+        // Right: event time and alarm time
+        Column(
+            modifier = Modifier.padding(horizontal = 8.dp),
+            horizontalAlignment = Alignment.End,
+        ) {
+            Text(
+                text = eventTimeRange(event.startTime, event.endTime, event.isAllDay),
                 maxLines = 1,
-                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-                style = androidx.compose.material3.MaterialTheme.typography.labelSmall)
+                style = MaterialTheme.typography.bodyMedium,
+            )
+            Text(
+                text = eventAlarmLabel(row.alarmTime, event.startTime),
+                maxLines = 1,
+                style = MaterialTheme.typography.labelSmall,
+                // Bold once the alarm is actually scheduled, light while only calculated or passed
+                fontWeight = if (row.alarmScheduled) FontWeight.Bold else FontWeight.Light,
+                color = secondary,
+            )
         }
         Switch(
-            checked = event.alarmEnabled,
-            onCheckedChange = { onToggle(it) }
+            checked = enabled,
+            onCheckedChange = { onToggle(it) },
+            modifier = Modifier.scale(SWITCH_SCALE),
         )
     }
 }

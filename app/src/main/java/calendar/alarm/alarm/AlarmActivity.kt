@@ -6,14 +6,17 @@ import android.media.RingtoneManager
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.compose.material3.MaterialTheme
 import android.app.NotificationManager
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.launch
 
-import calendar.alarm.calendar.CalendarRepository
+import calendar.alarm.app
 import calendar.alarm.calendar.CalendarEvent
+import calendar.alarm.calendar.DEFAULT_SNOOZE_MINUTES
+import calendar.alarm.calendar.SNOOZE_CALENDAR_ID
+import calendar.alarm.ui.alarmEventTime
 import calendar.alarm.ui.screens.AlarmActivityScreen
+import calendar.alarm.ui.theme.CalendarAlarmTheme
 import androidx.core.net.toUri
 
 class AlarmActivity : ComponentActivity() {
@@ -46,53 +49,85 @@ class AlarmActivity : ComponentActivity() {
 
         val title = intent.getStringExtra("title") ?: "Alarm"
         val notificationId = intent.getIntExtra("notificationId", -1)
-        val offset = intent.getIntExtra("offset", 5)
+        val snoozeMinutes = intent.getIntExtra("snoozeMinutes", DEFAULT_SNOOZE_MINUTES)
 
         setContent {
-            MaterialTheme {
+            CalendarAlarmTheme {
                 AlarmActivityScreen(
                     title = title,
+                    calendarName = eventInfo().calendarName,
+                    eventTime = eventInfo().time,
                     onDismiss = { dismissAlarm(notificationId) },
-                    initialOffset = offset,
-                    onSnooze = { snoozeOffset -> snooze(notificationId, snoozeOffset,true) }
+                    initialSnoozeMinutes = snoozeMinutes,
+                    onSnooze = { minutes -> snooze(notificationId, minutes, true) }
                 )
             }
         }
 
-        // Auto-snooze for 3 min after 2 minutes of no interaction
+        // Auto-snooze after ringing for a while with no interaction, a limited number of times
         android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
             if (!isFinishing) {
                 val snoozeCount = intent.getIntExtra("snoozeCount", 0)
-                if (snoozeCount <= 6) {
-                    snooze(notificationId, 3)
+                if (snoozeCount < MAX_AUTO_SNOOZES) {
+                    snooze(notificationId, AUTO_SNOOZE_MINUTES)
                 }
                 else {
+                    // Given up: replace the alarm's notification with a lasting "missed" one,
+                    // saying when it first rang (each unanswered round rang, then snoozed)
+                    val minutesRinging = snoozeCount * (RING_MINUTES + AUTO_SNOOZE_MINUTES) + RING_MINUTES
+                    val firstRang = System.currentTimeMillis() - minutesRinging * 60 * 1000L
                     dismissAlarm(notificationId)
+                    MissedAlarmNotification.show(this, notificationId, title, firstRang)
                 }
             }
-        }, 2 * 60 * 1000 + 100)
+        }, RING_MINUTES * 60 * 1000L + 100)
+    }
+
+    private data class EventInfo(val calendarName: String, val time: String) {
+        /** Snoozes keep this in their calendar name: calendar, then time, on separate lines. */
+        fun encode() = "$calendarName\n$time"
+
+        companion object {
+            fun decode(text: String) = EventInfo(text.substringBefore('\n'), text.substringAfter('\n', ""))
+        }
+    }
+
+    /**
+     * The event's calendar and time, for the alarm screen. Worked out on the first ring, and
+     * passed on as is by snoozes (see [snooze]).
+     */
+    private fun eventInfo(): EventInfo {
+        val calendarName = intent.getStringExtra("calendarName") ?: ""
+        if (intent.getLongExtra("calendarId", 0) == SNOOZE_CALENDAR_ID) return EventInfo.decode(calendarName)
+        val startTime = intent.getLongExtra("startTime", 0)
+        val time = if (startTime == 0L) "" else alarmEventTime(startTime, intent.getBooleanExtra("isAllDay", false))
+        return EventInfo(calendarName, time)
     }
 
     fun snooze(notificationId: Int, minutes: Int, resetSnoozeCount: Boolean = false){
-        val snoozeCount = if (resetSnoozeCount){0}else{intent.getIntExtra("snoozeCount", 0)}
-        val origEventID = intent.getLongExtra("eventID", -1)
+        // Auto-snoozes so far for the next ring. A snooze by hand starts over, so every unanswered
+        // run is the same length (and the missed notification can tell when it started)
+        val nextSnoozeCount = if (resetSnoozeCount) 0 else intent.getIntExtra("snoozeCount", 0) + 1
+        val origEventID = intent.getLongExtra("eventId", -1)
         val title = intent.getStringExtra("title") ?: "Alarm"
         val ringtone = intent.getStringExtra("ringtone") ?: "default"
-        val snoozeTriggerTime = System.currentTimeMillis() + (minutes * 60 * 1000)
+        // At least a minute, so the snooze alarm is never in the past (it would be dropped)
+        val snoozeTriggerTime = System.currentTimeMillis() + minutes.coerceAtLeast(1) * 60 * 1000L
         val snoozeId = if (origEventID > 0) -origEventID else origEventID - 100
-        val repo = CalendarRepository(applicationContext)
-        val scheduler = AlarmScheduler(applicationContext)
+        val repo = app.repository
+        val scheduler = app.alarmScheduler
         val snoozeEvent = CalendarEvent(
             id = snoozeId,
             title = "Snoozed - $title".replace("Snoozed - Snoozed - ", "Snoozed - "),
             startTime = snoozeTriggerTime,
             endTime = snoozeTriggerTime + (15 * 60 * 1000),
-            calendarId = -42,
-            calendarName = "Snooze",
+            calendarId = SNOOZE_CALENDAR_ID,
+            // Snoozes are not calendar events and lose the event's own time and calendar, so they
+            // carry the description of the event shown on the alarm screen instead
+            calendarName = eventInfo().encode(),
             alarmEnabled = true,
-            offset = 0,
             ringtone = ringtone,
-            snoozeCount = snoozeCount + 1,
+            snoozeCount = nextSnoozeCount,
         )
         lifecycleScope.launch {
             try {
@@ -132,5 +167,13 @@ class AlarmActivity : ComponentActivity() {
         }
         // Close the alarm screen
         finishAndRemoveTask()
+    }
+
+    companion object {
+        /** How long an alarm rings before it snoozes itself. */
+        private const val RING_MINUTES = 2
+        private const val AUTO_SNOOZE_MINUTES = 3
+        /** Auto-snoozes before giving up, so a forgotten phone does not ring all day. */
+        private const val MAX_AUTO_SNOOZES = 7
     }
 }

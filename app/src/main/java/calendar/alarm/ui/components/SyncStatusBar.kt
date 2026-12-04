@@ -1,6 +1,7 @@
 package calendar.alarm.ui.components
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Refresh
@@ -15,11 +16,12 @@ import androidx.compose.ui.unit.dp
 
 import calendar.alarm.ui.formatLastSynced
 
-/** Thin bar at the top of a list: a summary on the left, last sync time on the right. */
+/** Thin bar at the top of a list: a summary on the left, last sync time on the right. Tap to sync. */
 @Composable
 fun SyncStatusBar(
     message: String,
     lastSynced: Long?,
+    onSync: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -27,6 +29,7 @@ fun SyncStatusBar(
         modifier = modifier
             .fillMaxWidth()
             .background(MaterialTheme.colorScheme.surfaceVariant)
+            .clickable(onClickLabel = "Sync now", onClick = onSync)
             .padding(horizontal = 16.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

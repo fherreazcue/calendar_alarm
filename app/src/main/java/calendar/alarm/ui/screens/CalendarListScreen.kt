@@ -1,5 +1,6 @@
 package calendar.alarm.ui.screens
 
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -27,7 +28,8 @@ import calendar.alarm.viewmodel.CalendarsUiState
 @Composable
 fun CalendarListScreen(
     state: CalendarsUiState,
-    onSettingsChange: (List<CalendarSettings>) -> Unit
+    onSettingsChange: (List<CalendarSettings>) -> Unit,
+    onSync: () -> Unit,
 ) {
     val calendars = state.calendars
     // Group calendars by account
@@ -37,9 +39,9 @@ fun CalendarListScreen(
     var expansions by rememberSaveable { mutableStateOf(mapOf<String, AccountExpansion>()) }
 
     Column {
-        SyncStatusBar(message = state.statusMessage, lastSynced = state.lastSynced)
+        SyncStatusBar(message = state.statusMessage, lastSynced = state.lastSynced, onSync = onSync)
 
-        LazyColumn {
+        LazyColumn(modifier = Modifier.fillMaxSize()) {
             grouped.entries.forEach { (account, accountCalendars) ->
                 val expansion = expansions[account] ?: AccountExpansion.DEFAULT
                 val visibleCalendars = expansion.visibleCalendars(accountCalendars)

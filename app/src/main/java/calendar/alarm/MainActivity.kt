@@ -16,7 +16,9 @@ import androidx.activity.viewModels
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.Tab
 import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
@@ -99,6 +101,7 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    @OptIn(ExperimentalMaterial3Api::class)  // PullToRefreshBox
     override fun onCreate(savedInstanceState: Bundle?) {
         // Splash screen with the logo, only for as long as start-up normally takes
         installSplashScreen()
@@ -145,19 +148,29 @@ class MainActivity : ComponentActivity() {
                             ExactAlarmWarning(onClick = ::openExactAlarmSettings)
                         }
 
-                        when (selectedTab) {
-                            0 -> EventListScreen(
-                                state = eventsState,
-                                onEventToggle = viewModel::setEventAlarmEnabled,
-                            )
-                            1 -> CalendarListScreen(
-                                state = calendarsState,
-                                onSettingsChange = viewModel::updateCalendars,
-                            )
-                            2 -> AlarmListScreen(
-                                state = alarmsState,
-                                onDeleteAlarm = viewModel::disableAlarm,
-                            )
+                        // Pull down on any list to sync
+                        PullToRefreshBox(
+                            isRefreshing = viewModel.isSyncing,
+                            onRefresh = viewModel::loadCalendarsAndEvents,
+                            modifier = Modifier.fillMaxSize(),
+                        ) {
+                            when (selectedTab) {
+                                0 -> EventListScreen(
+                                    state = eventsState,
+                                    onEventToggle = viewModel::setEventAlarmEnabled,
+                                    onSync = viewModel::loadCalendarsAndEvents,
+                                )
+                                1 -> CalendarListScreen(
+                                    state = calendarsState,
+                                    onSettingsChange = viewModel::updateCalendars,
+                                    onSync = viewModel::loadCalendarsAndEvents,
+                                )
+                                2 -> AlarmListScreen(
+                                    state = alarmsState,
+                                    onDeleteAlarm = viewModel::disableAlarm,
+                                    onSync = viewModel::loadCalendarsAndEvents,
+                                )
+                            }
                         }
                     }
                 }

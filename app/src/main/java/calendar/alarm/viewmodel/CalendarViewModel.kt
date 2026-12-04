@@ -1,5 +1,8 @@
 package calendar.alarm.viewmodel
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -27,7 +30,9 @@ class CalendarViewModel(
     private val repo: CalendarRepository,
     private val ringtoneNames: RingtoneNames,
 ) : ViewModel() {
-    private var isSyncing = false
+    /** A sync started from the app (opening it, pull or tap) is running. */
+    var isSyncing by mutableStateOf(false)
+        private set
 
     private fun <T> Flow<T>.stateIn(initial: T): StateFlow<T> =
         stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), initial)

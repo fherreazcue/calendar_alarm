@@ -13,6 +13,8 @@ import kotlinx.coroutines.launch
 import calendar.alarm.app
 import calendar.alarm.calendar.CalendarEvent
 import calendar.alarm.calendar.DEFAULT_SNOOZE_MINUTES
+import calendar.alarm.calendar.SNOOZE_CALENDAR_ID
+import calendar.alarm.ui.alarmEventTime
 import calendar.alarm.ui.screens.AlarmActivityScreen
 import calendar.alarm.ui.theme.CalendarAlarmTheme
 import androidx.core.net.toUri
@@ -53,6 +55,8 @@ class AlarmActivity : ComponentActivity() {
             CalendarAlarmTheme {
                 AlarmActivityScreen(
                     title = title,
+                    calendarName = eventInfo().calendarName,
+                    eventTime = eventInfo().time,
                     onDismiss = { dismissAlarm(notificationId) },
                     initialSnoozeMinutes = snoozeMinutes,
                     onSnooze = { minutes -> snooze(notificationId, minutes, true) }
@@ -79,6 +83,27 @@ class AlarmActivity : ComponentActivity() {
         }, RING_MINUTES * 60 * 1000L + 100)
     }
 
+    private data class EventInfo(val calendarName: String, val time: String) {
+        /** Snoozes keep this in their calendar name: calendar, then time, on separate lines. */
+        fun encode() = "$calendarName\n$time"
+
+        companion object {
+            fun decode(text: String) = EventInfo(text.substringBefore('\n'), text.substringAfter('\n', ""))
+        }
+    }
+
+    /**
+     * The event's calendar and time, for the alarm screen. Worked out on the first ring, and
+     * passed on as is by snoozes (see [snooze]).
+     */
+    private fun eventInfo(): EventInfo {
+        val calendarName = intent.getStringExtra("calendarName") ?: ""
+        if (intent.getLongExtra("calendarId", 0) == SNOOZE_CALENDAR_ID) return EventInfo.decode(calendarName)
+        val startTime = intent.getLongExtra("startTime", 0)
+        val time = if (startTime == 0L) "" else alarmEventTime(startTime, intent.getBooleanExtra("isAllDay", false))
+        return EventInfo(calendarName, time)
+    }
+
     fun snooze(notificationId: Int, minutes: Int, resetSnoozeCount: Boolean = false){
         // Auto-snoozes so far for the next ring. A snooze by hand starts over, so every unanswered
         // run is the same length (and the missed notification can tell when it started)
@@ -96,8 +121,10 @@ class AlarmActivity : ComponentActivity() {
             title = "Snoozed - $title".replace("Snoozed - Snoozed - ", "Snoozed - "),
             startTime = snoozeTriggerTime,
             endTime = snoozeTriggerTime + (15 * 60 * 1000),
-            calendarId = -42,
-            calendarName = "Snooze",
+            calendarId = SNOOZE_CALENDAR_ID,
+            // Snoozes are not calendar events and lose the event's own time and calendar, so they
+            // carry the description of the event shown on the alarm screen instead
+            calendarName = eventInfo().encode(),
             alarmEnabled = true,
             ringtone = ringtone,
             snoozeCount = nextSnoozeCount,

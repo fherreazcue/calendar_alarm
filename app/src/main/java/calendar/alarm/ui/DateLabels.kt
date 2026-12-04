@@ -74,3 +74,22 @@ fun eventAlarmLabel(
         "Alarm at $time (${alarm.format(DateTimeFormatter.ofPattern("EEE", locale))})"
     }
 }
+
+/** When the event starts, on the alarm screen: "Today, 09:00", "Tomorrow, all day" or "Mon 07 Dec, 09:00". */
+fun alarmEventTime(
+    startMillis: Long,
+    isAllDay: Boolean,
+    nowMillis: Long = System.currentTimeMillis(),
+    zone: ZoneId = ZoneId.systemDefault(),
+    locale: Locale = Locale.getDefault(),
+): String {
+    val start = Instant.ofEpochMilli(startMillis).atZone(zone)
+    val today = nowMillis.toLocalDate(zone)
+    val day = when (start.toLocalDate()) {
+        today -> "Today"
+        today.plusDays(1) -> "Tomorrow"
+        else -> start.format(DateTimeFormatter.ofPattern("EEE dd MMM", locale))
+    }
+    val time = if (isAllDay) "all day" else start.format(DateTimeFormatter.ofPattern("HH:mm", locale))
+    return "$day, $time"
+}

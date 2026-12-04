@@ -12,9 +12,14 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlin.math.max
 
+import calendar.alarm.ui.theme.secondaryTextColor
+
 @Composable
 fun AlarmActivityScreen(
     title: String,
+    calendarName: String,
+    /** When the event starts (see alarmEventTime). */
+    eventTime: String,
     onDismiss: () -> Unit,
     initialSnoozeMinutes: Int,
     onSnooze: (minutes: Int) -> Unit,
@@ -41,6 +46,15 @@ fun AlarmActivityScreen(
 
                 // Alarm Info
                 Spacer(modifier = Modifier.weight(1f))
+                if (calendarName.isNotBlank()) {
+                    Text(
+                        text = calendarName,
+                        style = MaterialTheme.typography.titleSmall,
+                        color = secondaryTextColor(),
+                        textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                }
                 Text(
                     text = title,
                     fontSize = 32.sp,
@@ -48,6 +62,15 @@ fun AlarmActivityScreen(
                     lineHeight = 38.sp,
                     textAlign = androidx.compose.ui.text.style.TextAlign.Center
                 )
+                if (eventTime.isNotBlank()) {
+                    Spacer(modifier = Modifier.height(12.dp))
+                    Text(
+                        text = eventTime,
+                        style = MaterialTheme.typography.titleMedium,
+                        color = secondaryTextColor(),
+                        textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                    )
+                }
                 Spacer(modifier = Modifier.height(48.dp))
 
                 // Dismiss button

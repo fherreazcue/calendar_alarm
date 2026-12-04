@@ -44,6 +44,10 @@ class EventAlarmReceiver : BroadcastReceiver() {
             putExtra("notificationId", notificationId)
             putExtra("snoozeMinutes", snoozeMinutes)
             putExtra("snoozeCount", snoozeCount)
+            putExtra("startTime", startTime)
+            putExtra("isAllDay", intent.getBooleanExtra("isAllDay", false))
+            putExtra("calendarId", intent.getLongExtra("calendarId", 0))
+            putExtra("calendarName", intent.getStringExtra("calendarName") ?: "")
         }
 
         val fullScreenPendingIntent = PendingIntent.getActivity(

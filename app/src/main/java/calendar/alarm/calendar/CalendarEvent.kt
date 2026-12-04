@@ -1,5 +1,8 @@
 package calendar.alarm.calendar
 
+/** Calendar ID of snoozed alarms: they are stored as events, but belong to no real calendar. */
+const val SNOOZE_CALENDAR_ID = -42L
+
 data class CalendarEvent(
     val id: Long,
     val title: String,

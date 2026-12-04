@@ -59,6 +59,9 @@ class AlarmScheduler(private val context: Context) {
             putExtra("ringtone", event.ringtone)
             putExtra("title", event.title)
             putExtra("startTime", event.startTime)
+            putExtra("isAllDay", event.isAllDay)
+            putExtra("calendarId", event.calendarId)
+            putExtra("calendarName", event.calendarName)
             putExtra("snoozeMinutes", snoozeMinutes)
             putExtra("snoozeCount", event.snoozeCount)
         }

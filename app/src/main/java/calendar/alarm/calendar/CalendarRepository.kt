@@ -41,7 +41,7 @@ class CalendarRepository(
         val currentAlarmsIds = currentAlarms.map { it.eventId }.toMutableSet()
         events.forEach { event ->
             val parentCalendar = calendars.find { it.id == event.calendarId }
-            val isSyncEnabled = parentCalendar?.sync == true || event.calendarId == -42L
+            val isSyncEnabled = parentCalendar?.sync == true || event.calendarId == SNOOZE_CALENDAR_ID
             if (isSyncEnabled && event.alarmEnabled && event.startTime < alarmsEnd) {
                 // Find the offset from the matching calendar
                 val offset = alarmOffsetMinutes(event, parentCalendar)
@@ -61,7 +61,7 @@ class CalendarRepository(
         currentAlarmsIds.forEach { orphanId ->
             val alarm = currentAlarms.find { it.eventId == orphanId }
             if (alarm != null) {
-                if (alarm.calendarId == -42L && alarm.triggerTime > System.currentTimeMillis()) {
+                if (alarm.calendarId == SNOOZE_CALENDAR_ID && alarm.triggerTime > System.currentTimeMillis()) {
                     return@forEach
                 }
                 val orphanedEvent = CalendarEvent(
@@ -184,7 +184,7 @@ class CalendarRepository(
 
         // Find events for snoozed alarms
         val snoozeEvents = existingEventsMap.filter {
-            it.value.calendarId == -42L
+            it.value.calendarId == SNOOZE_CALENDAR_ID
             && it.value.startTime > now
         }
         // Add snoozed events to list

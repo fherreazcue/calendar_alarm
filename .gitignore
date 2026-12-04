@@ -10,5 +10,6 @@
 local.properties
 
 # Signing keys (the release workflow gets them from secrets)
+.secrets
 *.jks
 *.keystore

@@ -4,6 +4,7 @@ import android.app.AlarmManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.os.Build
 
 import calendar.alarm.calendar.CalendarEvent
 import calendar.alarm.data.ScheduledAlarmEntity
@@ -16,6 +17,13 @@ sealed class SchedulerAction {
 
 class AlarmScheduler(private val context: Context) {
     private val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+
+    /**
+     * Exact alarms need the "Alarms & reminders" permission (Android 12+), which is not
+     * granted by default on Android 14+ and can be revoked at any time.
+     */
+    fun canScheduleExactAlarms(): Boolean =
+        Build.VERSION.SDK_INT < Build.VERSION_CODES.S || alarmManager.canScheduleExactAlarms()
 
     fun scheduleAlarm(event: CalendarEvent, offsetMinutes: Int): SchedulerAction? {
         // Calculate trigger time (Event Start - Offset)
@@ -30,6 +38,13 @@ class AlarmScheduler(private val context: Context) {
             } else {
                 return SchedulerAction.None
             }
+        }
+
+        // Without the permission, setting an exact alarm throws. Skip it, and drop any record of
+        // it (Android removes all the app's exact alarms when the permission is revoked)
+        if (!canScheduleExactAlarms()) {
+            cancelAlarm(event)
+            return SchedulerAction.Cancelled(event.id)
         }
 
         // Create a PendingIntent. The request code must be unique.

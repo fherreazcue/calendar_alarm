@@ -1,7 +1,9 @@
 package calendar.alarm.viewmodel
 
+import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -101,7 +103,7 @@ class CalendarViewModel(
         viewModelScope.launch {
             try {
                 isSyncing = true
-                repo.syncAlarmsWithCalendar()
+                sync()
             } finally {
                 isSyncing = false
             }
@@ -113,7 +115,7 @@ class CalendarViewModel(
         if (settings.isEmpty()) return
         viewModelScope.launch {
             repo.saveCalendarSettings(settings)
-            repo.syncAlarmsWithCalendar()
+            sync()
         }
     }
 
@@ -121,9 +123,24 @@ class CalendarViewModel(
         viewModelScope.launch {
             val event = repo.getStoredEvents().find { it.id == eventId } ?: return@launch
             repo.saveEventSettings(event.copy(alarmEnabled = enabled))
-            repo.syncAlarmsWithCalendar()
+            sync()
         }
     }
 
     fun disableAlarm(alarm: ScheduledAlarmEntity) = setEventAlarmEnabled(alarm.eventId, false)
+
+    /** Syncs, logging failures (e.g. a permission revoked meanwhile) instead of crashing. */
+    private suspend fun sync() {
+        try {
+            repo.syncAlarmsWithCalendar()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.e(TAG, "Sync failed", e)
+        }
+    }
+
+    private companion object {
+        const val TAG = "CalendarViewModel"
+    }
 }

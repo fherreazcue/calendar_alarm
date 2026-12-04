@@ -1,7 +1,6 @@
 package calendar.alarm
 
 import android.Manifest
-import android.app.AlarmManager
 import android.app.NotificationManager
 import android.content.Context
 import android.content.Intent
@@ -24,6 +23,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -34,6 +34,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 
 import calendar.alarm.calendar.RingtoneNames
+import calendar.alarm.ui.components.ExactAlarmWarning
 import calendar.alarm.ui.screens.AlarmListScreen
 import calendar.alarm.ui.screens.CalendarListScreen
 import calendar.alarm.ui.screens.EventListScreen
@@ -71,15 +72,21 @@ class MainActivity : ComponentActivity() {
         viewModel.loadCalendarsAndEvents()
     }
 
-    private fun checkSpecialPermissions() {
+    // Whether alarms can be set; refreshed whenever the app comes back to the foreground
+    private var exactAlarmsAllowed by mutableStateOf(true)
+
+    private fun openExactAlarmSettings() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            val alarmManager = getSystemService(Context.ALARM_SERVICE) as AlarmManager
-            if (!alarmManager.canScheduleExactAlarms()) {
-                val intent = Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM).apply{
-                    data = "package:$packageName".toUri()
-                }
-                startActivity(intent)
+            val intent = Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM).apply {
+                data = "package:$packageName".toUri()
             }
+            startActivity(intent)
+        }
+    }
+
+    private fun checkSpecialPermissions() {
+        if (!app.alarmScheduler.canScheduleExactAlarms()) {
+            openExactAlarmSettings()
         }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
             val nManager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
@@ -134,6 +141,10 @@ class MainActivity : ComponentActivity() {
                             }
                         }
 
+                        if (!exactAlarmsAllowed) {
+                            ExactAlarmWarning(onClick = ::openExactAlarmSettings)
+                        }
+
                         when (selectedTab) {
                             0 -> EventListScreen(
                                 state = eventsState,
@@ -156,6 +167,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        exactAlarmsAllowed = app.alarmScheduler.canScheduleExactAlarms()
         // Refresh the list every time the app comes to the foreground
         if (ContextCompat.checkSelfPermission(this, Manifest.permission.READ_CALENDAR)
             == PackageManager.PERMISSION_GRANTED) {

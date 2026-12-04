@@ -9,6 +9,7 @@ import androidx.work.ExistingWorkPolicy
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
+import kotlinx.coroutines.CancellationException
 import java.time.Duration
 
 /**
@@ -27,6 +28,8 @@ class CalendarChangeWorker(
         enqueue(applicationContext, ExistingWorkPolicy.APPEND_OR_REPLACE)
         try {
             applicationContext.app.repository.syncAlarmsWithCalendar()
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             Log.e(TAG, "Sync after calendar change failed", e)
         }

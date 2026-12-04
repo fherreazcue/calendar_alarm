@@ -68,7 +68,9 @@ class AlarmActivity : ComponentActivity() {
                     snooze(notificationId, 3)
                 }
                 else {
+                    // Given up: replace the alarm's notification with a lasting "missed" one
                     dismissAlarm(notificationId)
+                    MissedAlarmNotification.show(this, notificationId, title)
                 }
             }
         }, 2 * 60 * 1000 + 100)

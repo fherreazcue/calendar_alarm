@@ -1,3 +1,7 @@
+
+
+<img src="app/src/main/res/mipmap-xxxhdpi/ic_launcher_round.webp" alt="Calendar Alarm logo" width="96" align="right">
+
 # Calendar Alarm
 
 An Android app that turns your calendar events into real alarms: full-screen, with sound, even when the phone is locked.

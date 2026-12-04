@@ -14,6 +14,7 @@ Hopefully, all of these are things users want, but feedback (in the form of issu
   - Instead of a ping, events behave like alarms: full screen, also over the lock screen,
     with a looping sound at alarm volume.
   - Alarms also triggered when the phone is on silent mode.
+  - Alarms contain all the information needed to identify the event (calendar, title, start time)
   - Alarms are exact, so they ring on time even when the phone is idle.
   - If not dismissed (in 2 min), they auto snooze (3 min later).
   - The auto snooze happens many times (7), but not forever, so a forgotten phone does not ring all day.

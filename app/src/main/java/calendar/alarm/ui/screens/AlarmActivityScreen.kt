@@ -1,5 +1,6 @@
 package calendar.alarm.ui.screens
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -7,11 +8,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlin.math.max
 
+import calendar.alarm.R
 import calendar.alarm.ui.theme.secondaryTextColor
 
 @Composable
@@ -37,6 +40,12 @@ fun AlarmActivityScreen(
             ) {
                 //App Info
                 Spacer(modifier = Modifier.weight(1f))
+                Image(
+                    painter = painterResource(R.drawable.alarm_logo),
+                    contentDescription = null,  // the app name is right below
+                    modifier = Modifier.height(48.dp),
+                )
+                Spacer(modifier = Modifier.height(6.dp))
                 Text(
                     text = "--- Calendar Alarm ---",
                     style = MaterialTheme.typography.labelLarge,

@@ -12,6 +12,7 @@ import kotlinx.coroutines.launch
 
 import calendar.alarm.app
 import calendar.alarm.calendar.CalendarEvent
+import calendar.alarm.calendar.DEFAULT_SNOOZE_MINUTES
 import calendar.alarm.ui.screens.AlarmActivityScreen
 import calendar.alarm.ui.theme.CalendarAlarmTheme
 import androidx.core.net.toUri
@@ -46,15 +47,15 @@ class AlarmActivity : ComponentActivity() {
 
         val title = intent.getStringExtra("title") ?: "Alarm"
         val notificationId = intent.getIntExtra("notificationId", -1)
-        val offset = intent.getIntExtra("offset", 5)
+        val snoozeMinutes = intent.getIntExtra("snoozeMinutes", DEFAULT_SNOOZE_MINUTES)
 
         setContent {
             CalendarAlarmTheme {
                 AlarmActivityScreen(
                     title = title,
                     onDismiss = { dismissAlarm(notificationId) },
-                    initialOffset = offset,
-                    onSnooze = { snoozeOffset -> snooze(notificationId, snoozeOffset,true) }
+                    initialSnoozeMinutes = snoozeMinutes,
+                    onSnooze = { minutes -> snooze(notificationId, minutes, true) }
                 )
             }
         }
@@ -75,10 +76,11 @@ class AlarmActivity : ComponentActivity() {
 
     fun snooze(notificationId: Int, minutes: Int, resetSnoozeCount: Boolean = false){
         val snoozeCount = if (resetSnoozeCount){0}else{intent.getIntExtra("snoozeCount", 0)}
-        val origEventID = intent.getLongExtra("eventID", -1)
+        val origEventID = intent.getLongExtra("eventId", -1)
         val title = intent.getStringExtra("title") ?: "Alarm"
         val ringtone = intent.getStringExtra("ringtone") ?: "default"
-        val snoozeTriggerTime = System.currentTimeMillis() + (minutes * 60 * 1000)
+        // At least a minute, so the snooze alarm is never in the past (it would be dropped)
+        val snoozeTriggerTime = System.currentTimeMillis() + minutes.coerceAtLeast(1) * 60 * 1000L
         val snoozeId = if (origEventID > 0) -origEventID else origEventID - 100
         val repo = app.repository
         val scheduler = app.alarmScheduler

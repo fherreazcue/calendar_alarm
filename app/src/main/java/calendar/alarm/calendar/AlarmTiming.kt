@@ -6,6 +6,9 @@ import java.time.ZoneOffset
 
 const val DEFAULT_ALL_DAY_OFFSET_MINUTES = 4 * 60
 
+/** Snooze length offered when there is no calendar offset to start from. */
+const val DEFAULT_SNOOZE_MINUTES = 5
+
 const val DAY_MILLIS = 24 * 60 * 60 * 1000L
 /** How far ahead calendar events are fetched. */
 const val EVENTS_WINDOW_DAYS = 14
@@ -32,6 +35,14 @@ fun allDayUtcToLocal(utcMillis: Long, zone: ZoneId = ZoneId.systemDefault()): Lo
         .atStartOfDay(zone)
         .toInstant()
         .toEpochMilli()
+
+/**
+ * Minutes the snooze picker starts at when the alarm rings: the calendar's (regular event) alarm
+ * offset, also for all-day events, whose offset is hours long. [DEFAULT_SNOOZE_MINUTES] without
+ * a calendar (e.g. an alarm that was already snoozed) or with a zero offset.
+ */
+fun snoozeMinutes(calendar: CalendarSettings?): Int =
+    calendar?.offset?.takeIf { it >= 1 } ?: DEFAULT_SNOOZE_MINUTES
 
 /** Time (epoch millis) at which the event's alarm should ring. */
 fun alarmTriggerTime(event: CalendarEvent, calendar: CalendarSettings?): Long =

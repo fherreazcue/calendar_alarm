@@ -8,6 +8,8 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 
+import calendar.alarm.calendar.DEFAULT_SNOOZE_MINUTES
+
 class EventAlarmReceiver : BroadcastReceiver() {
 
     override fun onReceive(context: Context, intent: Intent) {
@@ -16,7 +18,7 @@ class EventAlarmReceiver : BroadcastReceiver() {
         val startTime = intent.getLongExtra("startTime", 0)
         val ringtone = intent.getStringExtra("ringtone") ?: "default"
         val title = intent.getStringExtra("title") ?: "Calendar event"
-        val offsetMinutes = intent.getIntExtra("offset", 5)
+        val snoozeMinutes = intent.getIntExtra("snoozeMinutes", DEFAULT_SNOOZE_MINUTES)
         val snoozeCount = intent.getIntExtra("snoozeCount", 0)
 
         val notificationId = (eventId.toString() + startTime.toString()).hashCode()
@@ -40,7 +42,7 @@ class EventAlarmReceiver : BroadcastReceiver() {
             putExtra("title", title)
             putExtra("eventId", eventId)
             putExtra("notificationId", notificationId)
-            putExtra("offset", offsetMinutes)
+            putExtra("snoozeMinutes", snoozeMinutes)
             putExtra("snoozeCount", snoozeCount)
         }
 

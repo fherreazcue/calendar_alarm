@@ -7,6 +7,7 @@ import android.content.Intent
 import android.os.Build
 
 import calendar.alarm.calendar.CalendarEvent
+import calendar.alarm.calendar.DEFAULT_SNOOZE_MINUTES
 import calendar.alarm.data.ScheduledAlarmEntity
 
 sealed class SchedulerAction {
@@ -25,7 +26,12 @@ class AlarmScheduler(private val context: Context) {
     fun canScheduleExactAlarms(): Boolean =
         Build.VERSION.SDK_INT < Build.VERSION_CODES.S || alarmManager.canScheduleExactAlarms()
 
-    fun scheduleAlarm(event: CalendarEvent, offsetMinutes: Int): SchedulerAction? {
+    /** [snoozeMinutes] is where the snooze picker starts when the alarm rings. */
+    fun scheduleAlarm(
+        event: CalendarEvent,
+        offsetMinutes: Int,
+        snoozeMinutes: Int = DEFAULT_SNOOZE_MINUTES,
+    ): SchedulerAction? {
         // Calculate trigger time (Event Start - Offset)
         val triggerTime = event.startTime - (offsetMinutes * 60 * 1000)
         val requestCode = event.id.toString().hashCode()
@@ -53,7 +59,7 @@ class AlarmScheduler(private val context: Context) {
             putExtra("ringtone", event.ringtone)
             putExtra("title", event.title)
             putExtra("startTime", event.startTime)
-            putExtra("offset", offsetMinutes)
+            putExtra("snoozeMinutes", snoozeMinutes)
             putExtra("snoozeCount", event.snoozeCount)
         }
         val pendingIntent = PendingIntent.getBroadcast(

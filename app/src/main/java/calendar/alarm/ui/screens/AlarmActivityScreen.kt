@@ -16,10 +16,10 @@ import kotlin.math.max
 fun AlarmActivityScreen(
     title: String,
     onDismiss: () -> Unit,
-    initialOffset: Int,
-    onSnooze: (snoozeOffset: Int) -> Unit,
+    initialSnoozeMinutes: Int,
+    onSnooze: (minutes: Int) -> Unit,
 ) {
-    var snoozeMinutes by remember { mutableIntStateOf(max(1, initialOffset)) }
+    var snoozeMinutes by remember { mutableIntStateOf(max(1, initialSnoozeMinutes)) }
 
     Surface(
         modifier = Modifier.fillMaxSize(),
@@ -82,7 +82,7 @@ fun AlarmActivityScreen(
                     }
                     Spacer(modifier = Modifier.size(4.dp))
                     FilledTonalButton(
-                        onClick = { snoozeMinutes -= 1 },
+                        onClick = { snoozeMinutes = max(1, snoozeMinutes - 1) },
                         modifier = Modifier.size(30.dp),
                         contentPadding = PaddingValues(0.dp)
                     ) {

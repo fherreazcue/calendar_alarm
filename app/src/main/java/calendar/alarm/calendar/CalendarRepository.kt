@@ -46,7 +46,7 @@ class CalendarRepository(
                 // Find the offset from the matching calendar
                 val offset = alarmOffsetMinutes(event, parentCalendar)
 
-                val result = scheduler.scheduleAlarm(event, offset)
+                val result = scheduler.scheduleAlarm(event, offset, snoozeMinutes(parentCalendar))
                 when (result) {
                     is SchedulerAction.Scheduled -> insertScheduledAlarm(result.entity)
                     is SchedulerAction.Cancelled -> deleteScheduledAlarm(result.eventId)
